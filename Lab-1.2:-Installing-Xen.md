@@ -1,5 +1,3 @@
-# Lab 1.2: Installing Xen
-
 ## Task 1
 - Booted into device using `F2`.
 - Located the CPU Virtualization option in the BIOS to check if **Virtualization** is enabled.
