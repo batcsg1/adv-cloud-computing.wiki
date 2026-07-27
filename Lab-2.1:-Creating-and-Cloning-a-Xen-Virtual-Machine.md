@@ -1,6 +1,6 @@
 ## Part 1: Create a disk partition & Create a guest in domU
 
-Task 1: Create a logical volume for the guest
+### Task 1: Create a logical volume for the guest
 
 - Inspected main logical volume
 ```bash
@@ -19,7 +19,93 @@ sudo lvcreate -L 10G -n lab2_1_vol /dev/ubuntu-vg
 sudo lvs # confirm it exists
 ls -l /dev/<vg name>/lab2_1_vol # a real block device node
 ```
+  - Results:
+<img height="185" alt="image" src="https://github.com/user-attachments/assets/066960bb-800b-42d8-98c7-3c56c96161ce" />
+
+### Task 2: Get the Ubuntu installer kernel and initrd
+
+- Josh created the directory for the Ubuntu installer kernel and `initrd` and fetched the necessary files for them.
 
 ```bash
+sudo mkdir -p /var/lib/xen/install/ubuntu
+cd /var/lib/xen/install/ubuntu
+# the Ubuntu 18.04 (bionic) netboot Xen kernel + initrd live under this path:
+BASE=https://archive.ubuntu.com/ubuntu/dists/bionic/main
+BASE=$BASE/installer-amd64/current/images/netboot/xen
+sudo wget "$BASE/vmlinuz"
+sudo wget "$BASE/initrd.gz"
+ls -l # vmlinuz and initrd.gz present
+````
 
+- Verified the necessary files were downloaded to the installer directory
+
+<img width="454" height="85" alt="image" src="https://github.com/user-attachments/assets/3e1de26f-d4bc-48a2-99ec-a16045d9dede" />
+
+## Task 3: Create /etc/xen/lab2_1vm.cfg
+
+```bash
+cd /etc/xen
+cp xlexample.pvlinux lab2_1vm.cfg
 ```
+
+- Set the necessary parameters in the configuration file
+  - Set the name to `lab2 1vm`
+  - Set the kernel to `/var/lib/xen/images/ubuntu-netboot/trusty/vmlinuz`
+  - Set the ramdisk to `/var/lib/xen/images/ubuntu-netboot/trusty/initrd.gz`
+  - Set the memory to `1024`
+  - Set the vcpus to `1`
+  - Set the disk to `['/dev/ubuntu-vg/lab_2_1_vol,raw,xvda,rw']`
+
+<img width="575" height="580" alt="image" src="https://github.com/user-attachments/assets/708ed6d1-2833-4dcd-aecc-bc515d00beca" />
+
+- When Josh attempted to create the guest machine, the config file's disk parameter was pointing to the incorrect logical volume
+   - Changed the volume to `lab2_1_vol` in `lab2_1vm.cfg`
+
+<img width="938" height="438" alt="image" src="https://github.com/user-attachments/assets/539748ee-076b-4df6-a875-c03265985329" />
+
+<img width="510" height="354" alt="image" src="https://github.com/user-attachments/assets/56d2b513-0407-4f4e-b6e6-fbb79cce0e60" />
+
+## Task 4: Run the installer as a guest domain
+
+- Josh created the guest machine using the following command:
+```bash
+sudo xl create -c /etc/xen/lab2_1vm.cfg
+```
+
+- Josh ran through the installer and did the following:
+  - Set hostname to `lab2_1.vm`
+
+<img width="602" height="278" alt="image" src="https://github.com/user-attachments/assets/2e8622b5-de45-4238-8ad6-250652604af8" />
+
+  - Created the `student` user and set the password
+
+<img width="541" height="261" alt="image" src="https://github.com/user-attachments/assets/b4bf1007-e648-41a6-99f5-89ae5e451141" />
+
+  - Formatted and installed the operating system disk
+
+
+- Ran `sudo xl list` to verify both Domain 0 and lab machines were up
+
+<img width="597" height="68" alt="image" src="https://github.com/user-attachments/assets/86aaad17-15c5-464e-8d84-270d36cc96a9" />
+
+- Josh removed the lab VM using:
+
+```bash
+sudo xl destroy lab2 1vm
+```
+
+<img width="769" height="79" alt="image" src="https://github.com/user-attachments/assets/4f18b931-fe4b-4a20-8011-054abe3e63ae" />
+
+## Task 5: Write the real configuration file
+
+
+
+
+
+  
+
+
+
+
+
+
