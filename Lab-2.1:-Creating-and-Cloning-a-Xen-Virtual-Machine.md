@@ -1,5 +1,3 @@
-## Part 1: Create a disk partition & Create a guest in domU
-
 ### Task 1: Create a logical volume for the guest
 
 - Inspected main logical volume
