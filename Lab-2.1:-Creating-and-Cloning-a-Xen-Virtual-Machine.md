@@ -98,13 +98,30 @@ sudo xl destroy lab2 1vm
 
 ## Task 5: Write the real configuration file
 
+- Josh updated the file `/etc/xen/lab2_1vm.cfg`
 
+<img width="494" height="431" alt="image" src="https://github.com/user-attachments/assets/7ef68c7a-d366-4c00-b3b2-843513b602ec" />
 
+## Task 6: Start it and log in
 
+- Confirmed we were able to boot in and login as the `student` user
+  - Used the following command:
+    ```bash
+    sudo xl create -c /etc/xen/lab2_1.cfg
 
-  
+<img width="708" height="431" alt="image" src="https://github.com/user-attachments/assets/1ddb16fb-f58f-463a-b224-50a37347e033" />
 
+- We were able to console into the guest VM shortly after detaching it
+  - Used the following command:
+    ```bash
+    sudo xl console lab1_2vm
+    ```
 
+- Shutdown the guest VM using `sudo xl shutdown lab2_1vm` and `sudo xl list` to verify the machine was gone.
+
+<img width="578" height="93" alt="image" src="https://github.com/user-attachments/assets/89312eab-58c8-4957-ae43-e976c0de17ef" />
+
+## Task 7: Update, then cleanly shut down the base guest
 
 
 
