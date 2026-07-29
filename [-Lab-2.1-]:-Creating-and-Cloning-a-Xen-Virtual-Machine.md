@@ -220,4 +220,168 @@ Clone 2:
 
 ## Task 12: Write a clone-and-launch script
 
+- Got Claude to create a script to make a 4th clone of the `lab2_1vm`
+
+```bash
+#!/bin/bash
+#
+# clone-guest.sh - Lab 2.1, Task 12
+#
+# Automates Parts 3-5 of the lab: snapshot the frozen base volume, write a
+# per-clone Xen config, launch the clone, then individualise it (hostname,
+# machine-id, SSH host keys) so it no longer shares identity with the base
+# or with any other clone.
+#
+# Usage:
+#   sudo clone-guest.sh NAME NN
+#
+#   NAME  - unique name for the new clone (e.g. clone3)
+#   NN    - last octet of the MAC address, as two hex digits (e.g. 03)
+#
+# Example:
+#   sudo clone-guest.sh clone3 03
+#
+set -euo pipefail
+
+# ---- adjust these three to match your environment -------------------------
+VG="ubuntu-vg"                     # volume group name (from: sudo vgs)
+BASE_VOL="lab2_1_vol"              # the frozen, finalised base volume (Part 2)
+TEMPLATE_CFG="/etc/xen/lab2_1vm.cfg"   # the finished pygrub config from Task 5
+# -----------------------------------------------------------------------------
+
+SNAP_SIZE="1G"
+MEMORY="512"
+SSH_USER="student"                 # account created during the Part 1 install
+CFG_DIR="/etc/xen"
+
+usage() {
+    echo "Usage: sudo $0 NAME NN" >&2
+    echo "  NAME  unique clone name, e.g. clone3" >&2
+    echo "  NN    two-digit hex MAC octet, e.g. 03" >&2
+    exit 1
+}
+
+[[ $EUID -eq 0 ]] || { echo "Must be run as root (sudo)." >&2; exit 1; }
+[[ $# -eq 2 ]] || usage
+
+NAME="$1"
+MAC_OCTET="$2"
+[[ "$MAC_OCTET" =~ ^[0-9a-fA-F]{2}$ ]] || { echo "NN must be two hex digits, e.g. 03" >&2; exit 1; }
+
+MAC="00:16:3e:00:00:${MAC_OCTET,,}"
+CLONE_VOL="$NAME"
+CLONE_CFG="${CFG_DIR}/${NAME}.cfg"
+
+echo "==> Checking prerequisites"
+[[ -f "$TEMPLATE_CFG" ]] || { echo "Template config not found: $TEMPLATE_CFG" >&2; exit 1; }
+lvs "/dev/${VG}/${BASE_VOL}" >/dev/null 2>&1 || { echo "Base volume not found: /dev/${VG}/${BASE_VOL}" >&2; exit 1; }
+if xl list "$NAME" >/dev/null 2>&1; then
+    echo "A domain named '$NAME' is already running." >&2
+    exit 1
+fi
+if lvs "/dev/${VG}/${CLONE_VOL}" >/dev/null 2>&1; then
+    echo "A logical volume named '$CLONE_VOL' already exists." >&2
+    exit 1
+fi
+
+echo "==> Loading dm-snapshot"
+modprobe dm-snapshot
+
+echo "==> Task 8: snapshotting base volume -> ${CLONE_VOL}"
+lvcreate -s -L "$SNAP_SIZE" -n "$CLONE_VOL" "/dev/${VG}/${BASE_VOL}"
+
+echo "==> Task 9: writing ${CLONE_CFG}"
+cp "$TEMPLATE_CFG" "$CLONE_CFG"
+
+# name
+sed -i "s/^name\s*=.*/name = \"${NAME}\"/" "$CLONE_CFG"
+
+# memory (add the line if the template doesn't already have one)
+if grep -q '^memory\s*=' "$CLONE_CFG"; then
+    sed -i "s/^memory\s*=.*/memory = ${MEMORY}/" "$CLONE_CFG"
+else
+    echo "memory = ${MEMORY}" >> "$CLONE_CFG"
+fi
+
+# disk -> point at the clone volume instead of the base
+sed -i "s#^disk\s*=.*#disk = [ 'phy:/dev/${VG}/${CLONE_VOL},xvda,w' ]#" "$CLONE_CFG"
+
+# vif -> unique MAC
+sed -i "s/mac=[0-9a-fA-F:]*/mac=${MAC}/" "$CLONE_CFG"
+
+echo "==> Task 10: launching ${NAME}"
+xl create "$CLONE_CFG"
+xl list
+
+echo "==> Waiting for ${NAME} to come up on the network..."
+IP=""
+for i in $(seq 1 30); do
+    IP=$(xl network-list "$NAME" 2>/dev/null | awk 'NR==2{print $NF}')
+    # network-list gives the vif, not the guest IP directly; try SSH-reachability instead
+    IP=$(arp -an 2>/dev/null | grep -i "$MAC" | grep -oE '\([0-9.]+\)' | tr -d '()' || true)
+    [[ -n "$IP" ]] && break
+    sleep 2
+done
+
+if [[ -z "$IP" ]]; then
+    cat <<EOF
+
+Could not auto-detect ${NAME}'s IP address (it may still be booting).
+Finish individualising it by hand (Task 11), inside the guest:
+
+    sudo xl console ${NAME}
+
+    sudo hostnamectl set-hostname ${NAME}
+    sudo rm -f /etc/machine-id /var/lib/dbus/machine-id
+    sudo systemd-machine-id-setup
+    sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id
+    sudo rm -f /etc/ssh/ssh_host_*
+    sudo dpkg-reconfigure openssh-server
+    sudo reboot
+
+EOF
+    exit 0
+fi
+
+echo "==> Task 11: individualising ${NAME} at ${IP}"
+ssh -o StrictHostKeyChecking=no "${SSH_USER}@${IP}" bash <<REMOTE
+    set -e
+    sudo hostnamectl set-hostname ${NAME}
+    sudo rm -f /etc/machine-id /var/lib/dbus/machine-id
+    sudo systemd-machine-id-setup
+    sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id
+    sudo rm -f /etc/ssh/ssh_host_*
+    sudo dpkg-reconfigure openssh-server
+    sudo reboot
+REMOTE
+
+echo "==> Done. ${NAME} is cloned, launched, and individualising itself now."
+echo "    Verify afterwards with: hostnamectl / ssh-keygen -lf ... / ip a"
+```
+- Output of the script creating the 4th guest clone
+
+<img width="556" height="433" alt="image" src="https://github.com/user-attachments/assets/e57bf764-26cd-4eed-aade-97d06838cf47" />
+
+- Consoled into `clone 4` and did the following operations:
+
+  - `sudo hostnamectl set-hostname clone4` — set the guest's hostname to `clone4`, distinguishing it from the base and other clones
+  - `sudo rm -f /etc/machine-id /var/lib/dbus/machine-id` — removed the machine ID inherited from the base volume so a new one could be generated
+  - `sudo systemd-machine-id-setup` — regenerated a fresh, unique `/etc/machine-id`
+  - `sudo ln -sf /etc/machine-id /var/lib/dbus/machine-id` — re-linked D-Bus's machine ID to the new one so both stayed in sync
+  - `sudo rm -f /etc/ssh/ssh_host_*` — deleted the inherited SSH host keys shared with the base and other clones
+  - `sudo dpkg-reconfigure openssh-server` — regenerated new, unique SSH host keys for this guest
+  - `sudo reboot` — restarted the guest so the new hostname and identifiers took full effect
+
+Ran the steps in clone 4 from what the script suggested I do:
+
+<img width="552" height="319" alt="image" src="https://github.com/user-attachments/assets/7bf09019-0e3e-4c7d-87b2-7a9992d5251a" />
+
+- Rebooted the machine with `sudo reboot`
+
+- Verified the clone was present as a guest domain from using the command: `sudo xl list`
+
+<img width="554" height="105" alt="image" src="https://github.com/user-attachments/assets/cdfebbbe-602b-49f1-9e90-87c937971816" />
+
+
+
 
