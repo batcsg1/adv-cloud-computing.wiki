@@ -386,6 +386,33 @@ Ran the steps in clone 4 from what the script suggested I do:
 
 <img width="515" height="214" alt="image" src="https://github.com/user-attachments/assets/9afa32bf-e2bd-4f29-a3d8-125255379024" />
 
+### Reflection Answers
+
+**1. How much of Part 1's effort did each clone save, and which step was the expensive one?**
+
+Each clone skipped almost all of Part 1 — no partitioning, no downloading installer media, no running through the Ubuntu text installer, no manual GRUB setup. That's roughly 90%+ of the original effort avoided; a clone took seconds (`lvcreate -s`) versus the 20–40+ minutes of an interactive OS install. The expensive step was **1.4, running the actual OS installation** (Task 4) — answering installer prompts, partitioning, package installation, and the reboot cycle. Everything after that (writing the pygrub config, snapshotting, individualising) is comparatively trivial.
+
+**2. What process would you put around updating a shared base image?**
+
+- Never patch the live base directly while clones depend on it — boot a **throwaway copy** of the base, patch/test it there.
+- Once verified, snapshot it as a **new versioned base image** (e.g. `lab2_1_vol_v2`) rather than overwriting the original in place.
+- Roll new clones onto the new version; keep the old version until existing clones are migrated or retired.
+- Test the new base against a staging clone before wide rollout, and keep a rollback path (previous version) available.
+
+**3. Mapping today's lab onto a cloud "launch instance" workflow**
+
+| Lab step | What it did | Cloud equivalent | Who/what handles it |
+|---|---|---|---|
+| Part 1 — build guest by hand, install OS | Created disk, kernel, config from scratch | Someone building the original machine image (AMI/template) | Image publisher / platform team (one-time) |
+| Part 2 — patch and freeze the base | Brought the base to a clean, known state | Baking a golden/base image | Image publisher (one-time) |
+| Task 8 — `lvcreate -s` snapshot | Instant copy-on-write disk for a new guest | Launching an instance from an image | Cloud platform (automatic, seconds) |
+| Task 9 — write per-clone config | Defined name, memory, disk, MAC per guest | Instance launch parameters (instance type, name, network) | Cloud platform / launch API |
+| Task 10 — `xl create` | Booted the new guest | Instance boot | Cloud platform |
+| Task 11 — hostname, machine-id, SSH host keys | Individualised each clone by hand | Assigning a unique identity on first boot | **cloud-init**, run automatically inside the guest |
+
+So the cloud platform automates everything through Task 10 (image → running instance in seconds), while the individualisation in Task 11 — hostname, machine-id, SSH host keys, network config — is exactly what **cloud-init** does automatically on an instance's first boot, reading metadata the platform hands it instead of you typing commands over a console.
+
+
 ### Tidy up
 
 - Successfully ran the Tidy up and the following occurred
