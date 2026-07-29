@@ -382,6 +382,9 @@ Ran the steps in clone 4 from what the script suggested I do:
 
 <img width="554" height="105" alt="image" src="https://github.com/user-attachments/assets/cdfebbbe-602b-49f1-9e90-87c937971816" />
 
+- Re-consoled into clone 4 and verified the hostname was displayed in the prompt.
+
+<img width="515" height="214" alt="image" src="https://github.com/user-attachments/assets/9afa32bf-e2bd-4f29-a3d8-125255379024" />
 
 
 
