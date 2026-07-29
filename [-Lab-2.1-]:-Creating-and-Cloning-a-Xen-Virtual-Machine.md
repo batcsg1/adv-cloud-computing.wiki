@@ -386,5 +386,14 @@ Ran the steps in clone 4 from what the script suggested I do:
 
 <img width="515" height="214" alt="image" src="https://github.com/user-attachments/assets/9afa32bf-e2bd-4f29-a3d8-125255379024" />
 
+### Tidy up
+
+- Successfully ran the Tidy up and the following occurred
+  - The VMs were destroyed.
+  - The logical volumes were successfully deleted
+
+- Ran the `sudo lvs` command to verify the lab VM's volume and the `ubuntu-lv` volume were the only logical volumes left on the host machine.
+
+<img width="549" height="258" alt="image" src="https://github.com/user-attachments/assets/b251beee-182f-4f62-a6e3-33860ce94be6" />
 
 
