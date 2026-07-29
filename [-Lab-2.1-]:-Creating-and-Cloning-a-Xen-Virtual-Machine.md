@@ -396,4 +396,7 @@ Ran the steps in clone 4 from what the script suggested I do:
 
 <img width="549" height="258" alt="image" src="https://github.com/user-attachments/assets/b251beee-182f-4f62-a6e3-33860ce94be6" />
 
+- Verified the `Domain-0` was the only domain left on the host.
+
+<img width="554" height="77" alt="image" src="https://github.com/user-attachments/assets/c2fc5001-4796-478c-9c6c-86ed3c48478f" />
 
