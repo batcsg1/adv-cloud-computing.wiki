@@ -1,4 +1,4 @@
-### Task 1: Create a logical volume for the guest
+## Task 1: Create a logical volume for the guest
 
 - Inspected main logical volume
 ```bash
@@ -20,7 +20,7 @@ ls -l /dev/<vg name>/lab2_1_vol # a real block device node
   - Results:
 <img height="185" alt="image" src="https://github.com/user-attachments/assets/066960bb-800b-42d8-98c7-3c56c96161ce" />
 
-### Task 2: Get the Ubuntu installer kernel and initrd
+## Task 2: Get the Ubuntu installer kernel and initrd
 
 - Josh created the directory for the Ubuntu installer kernel and `initrd` and fetched the necessary files for them.
 
