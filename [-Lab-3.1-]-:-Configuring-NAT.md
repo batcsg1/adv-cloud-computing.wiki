@@ -132,18 +132,41 @@ network:
 
 ## Reflection record answers in your lab report
 
-Record answers in your lab report.
-1. In your own words, contrast bridging and NAT on three axes: how a guest gets its
-address, whether the guest is reachable from the LAN, and where the “security boundary”
-sits. When would you deliberately choose each?
+## Lab Report Answers
 
-2. You enabled forwarding and added a NAT rule — two separate steps. Explain what each
-one does, and why forwarding alone (without NAT) would leave a privately-addressed
-guest unable to reach the internet.
+### 1. Bridging vs NAT
 
-3. NAT is outbound-only unless you add explicit forwarding. Why is that a useful security
-default, and what would you have to do deliberately to publish a service running inside
-a NATed guest?
+**Address assignment:**
+- **Bridging** — the guest's virtual NIC is attached directly to the physical LAN segment, so it gets its IP the same way any other physical machine would: from the LAN's own DHCP server, in the LAN's own subnet.
+- **NAT** — the guest sits behind a virtual internal network. It gets its IP from a DHCP service running on the host (dom0), in a private subnet that has nothing to do with the LAN's addressing.
 
-4. The masquerade rule lives in dom0, not in the guest. Why does enforcing the boundary
-below the guest make it stronger than a firewall running inside the guest?
+**Reachability from the LAN:**
+- **Bridging** — the guest is a first-class citizen on the LAN. Other machines on the LAN can address it directly, and it's exposed exactly like any physical host.
+- **NAT** — the guest is hidden behind the host's address. LAN machines only ever see the host's IP; the guest has no address that's routable from outside the private NAT segment.
+
+**Where the security boundary sits:**
+- **Bridging** — the boundary is wherever the LAN's own perimeter is (router/firewall at the network edge). The guest is fully inside that boundary, with no extra isolation from the host.
+- **NAT** — the boundary sits at the host itself. The host's NAT/masquerade rule is the checkpoint between the guest and everything else.
+
+**When to choose each:**
+- Choose **bridging** when the guest needs to act as a full peer on the LAN — e.g. a server that other machines must reach directly, or a device that needs to participate in LAN broadcast/discovery protocols.
+- Choose **NAT** when the guest just needs outbound access and shouldn't be independently reachable — e.g. a lab VM, a dev sandbox, or anything where you want the host to mediate and control exposure.
+
+### 2. Forwarding vs NAT — two separate steps
+
+- **IP forwarding** (`net.ipv4.ip_forward=1`) tells the host's kernel to actually route packets between interfaces instead of dropping any packet that isn't addressed to the host itself. Without it, the host behaves like a normal endpoint, not a router — a packet arriving from the guest destined for the internet just gets discarded.
+- **The NAT (masquerade) rule** rewrites the source address of outbound packets from the guest's private IP to the host's own (routable) IP, and tracks the mapping so return traffic gets sent back to the correct guest.
+
+**Why forwarding alone isn't enough:** even with forwarding enabled, a packet leaving the guest still has a private source address (e.g. `192.168.5.2`). Once it reaches the real internet, replies would need to come back to that private address — which is not routable outside the private segment. Real-world routers would simply drop or fail to route packets to/from private addressing. NAT is what makes the private guest "look like" the host to the outside world, so replies can find their way back.
+
+### 3. NAT as outbound-only by default
+
+This is a useful default because it means **nothing can initiate a connection into the guest from outside** unless the host operator explicitly allows it. The guest can reach out (browse, update, download), but by default presents no attack surface to inbound connections — there's no listening port on the guest that's reachable from the internet, because the NAT table has no entry mapping an external port to it.
+
+To deliberately publish a service running inside the guest, you'd need to add an explicit **port-forwarding (DNAT) rule** on the host — mapping a chosen port on the host's external address to the guest's private IP and port — so that inbound connections to that port get redirected into the guest instead of being dropped.
+
+### 4. Why enforcing the boundary in dom0 is stronger than a guest-side firewall
+
+A firewall running *inside* the guest only works if the guest OS is intact and behaving correctly. If the guest is compromised, an attacker with root/admin inside it can disable or rewrite its own firewall rules — the enforcement point and the thing being protected are the same machine.
+
+The masquerade/NAT rule living in **dom0** puts the enforcement point *outside* the guest's control entirely. Even a fully compromised guest cannot touch dom0's iptables/nftables rules, because it has no access to the host at all — it only sees its own virtual NIC. This means the security boundary can't be disabled or bypassed from inside the thing it's meant to contain, which is a much stronger guarantee than a firewall the guest itself is trusted to maintain.
