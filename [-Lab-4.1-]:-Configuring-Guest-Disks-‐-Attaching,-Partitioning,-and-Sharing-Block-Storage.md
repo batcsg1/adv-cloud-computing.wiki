@@ -135,19 +135,76 @@ echo "Created on guest 1. Can guest 2 see this?" | sudo tee /mnt/
 sudo umount /mnt/storage
 ```
 
+<img width="577" height="90" alt="image" src="https://github.com/user-attachments/assets/1815b375-e5d8-4495-831b-3ea71455c3d8" />
+
 - Shutdown the clone using the following command:
 
 ```bash
 sudo xl shutdown clone1
 ```
-
-<img width="577" height="90" alt="image" src="https://github.com/user-attachments/assets/1815b375-e5d8-4495-831b-3ea71455c3d8" />
-
-- 
+- Added the storage partition as a disk in the config for Clone 2
 
 <img width="795" height="378" alt="image" src="https://github.com/user-attachments/assets/fcd1c173-ca95-473a-97a6-bb9a89441ada" />
 
+- Spun up clone 2
+
+```bash
+sudo xl create /etc/xen/clone2.cfg
+```
+
+- Had to create the logical volume for Clone 2 using the following command
+
+```bash
+sudo lvcreate -s -L 1G -n clone2 /dev/ubuntu-vg/lab2_1_vol
+```
+
+- Re-run the command to create the second clone
+
+<img width="679" height="139" alt="image" src="https://github.com/user-attachments/assets/0642781e-e17c-47d4-ac55-94ba681e2519" />
+
+- Verified the two disks appeared on Clone 2
+
+<img width="306" height="113" alt="image" src="https://github.com/user-attachments/assets/6644592d-cd0b-4698-8ce4-5ad5aa98bdee" />
+
+- Mounted the `/dev/xvdb1` partition to the storage mountpoint on Clone 2
+- Verified the contents from the `sharedfile.txt` showed on Clone 2
+
+<img width="410" height="107" alt="image" src="https://github.com/user-attachments/assets/9319de36-d668-420f-9855-507f131a840b" />
+
 ## Wrap-up and reflection
-## Stretch goal for fast finishers
+
+**Question 1 — You performed six operations — `lvcreate`, editing the diskspec, `fdisk`, `mkfs.ext4`, `mount`, editing `fstab`. For each, state whether it ran in dom0 or in the guest, and why it belongs on that side of the virtualisation boundary.**
+
+The mentioned commands were all ran in the guest domain, and those commands belong in that domain as the new disks were being created on the guest rather than `Dom0` or the main host
+
+---
+
+**Question 2 — The full stack for a write to `/mnt/storage/test.txt`**
+
+Working from the guest's application down to the physical disk:
+
+1. **Application layer (guest)** — a process (e.g. `bash`/`echo`) writes to the path `/mnt/storage/test.txt`.
+2. **VFS / mount point (guest)** — the kernel resolves `/mnt/storage` to the mounted filesystem, which is the ext4 filesystem living on `/dev/xvdb1`.
+3. **Filesystem layer (guest)** — ext4 translates the write into blocks, updates inodes, directory entries, and free-space bitmaps on `xvdb1`.
+4. **Partition layer (guest)** — `/dev/xvdb1` is a partition inside the partition table on the whole disk `/dev/xvdb`.
+5. **Virtual block device / vdev (guest↔Xen boundary)** — `xvdb` is the frontend virtual disk the guest kernel sees; the Xen blkfront/blkback drivers pass the I/O request across the guest/dom0 boundary.
+6. **Diskspec / backend target (dom0)** — Xen's diskspec maps `xvdb` to the real backing device, `/dev/<vg>/storagevol`.
+7. **LVM logical volume (dom0)** — `storagevol` is a logical volume, which LVM maps onto extents within the volume group.
+8. **Physical disk (dom0/hardware)** — the volume group's extents ultimately map to physical sectors on the real block device (e.g. the host's disk or RAID array).
+
+So the write passes through roughly **five layers of naming/translation**: filesystem path → partition (`xvdb1` on `xvdb`) → virtual device name across the Xen boundary → diskspec target → LVM logical volume → physical sectors. Each layer only knows about the one below it, which is exactly why "am I in dom0 or the guest" matters — a name like `xvdb` means something completely different depending on which side you're standing on.
+
+---
+
+**Question 3 — One advantage and one new risk of volume/guest independence**
+
+- **Advantage:** Because the volume's lifecycle isn't tied to any one guest, you can destroy, rebuild, or replace the guest (e.g. reinstalling the OS, moving to a new VM image, or scaling to a new instance) without touching the data — the volume just gets reattached. This is the same benefit cloud block storage sells: you can upgrade or replace compute independently of persistent data, and back up the volume on its own schedule regardless of what's happening to the guest.
+
+- **Risk:** A volume with no guest attached, or one nobody remembers attaching, can silently persist — consuming storage, holding stale or sensitive data, or being forgotten in capacity planning. Worse, because the lab explicitly warns against mounting the same raw ext4 volume in two guests at once, a forgotten or undocumented attachment could later get attached to a *second* guest by someone unaware it's already in use elsewhere, risking simultaneous read/write and filesystem corruption. Independence from a single guest's lifecycle means the volume also loses the "when the guest dies, so does its storage" safety net that limits accidental reuse.
+
+
+
+
+
 ## Tidy up
 ## Documentation
