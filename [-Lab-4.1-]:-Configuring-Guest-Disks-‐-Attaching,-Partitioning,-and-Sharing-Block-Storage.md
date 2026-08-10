@@ -202,9 +202,9 @@ So the write passes through roughly **five layers of naming/translation**: files
 
 - **Risk:** A volume with no guest attached, or one nobody remembers attaching, can silently persist — consuming storage, holding stale or sensitive data, or being forgotten in capacity planning. Worse, because the lab explicitly warns against mounting the same raw ext4 volume in two guests at once, a forgotten or undocumented attachment could later get attached to a *second* guest by someone unaware it's already in use elsewhere, risking simultaneous read/write and filesystem corruption. Independence from a single guest's lifecycle means the volume also loses the "when the guest dies, so does its storage" safety net that limits accidental reuse.
 
-
-
-
-
 ## Tidy up
-## Documentation
+
+```bash
+sudo umount /mnt/storage 2>/dev/null || true
+sudo lvs # storagevol should still be listed
+```
