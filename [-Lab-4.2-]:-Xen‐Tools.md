@@ -89,7 +89,26 @@ sudo xen-create-image --hostname=lab41img-deb --lvm=ubuntu-vg --dist=buster --mi
 ## Part 6 – Manage the Guest Lifecycle
 
 ### Task 11: List every Xen-Tools-managed image
+
+<img width="361" height="449" alt="image" src="https://github.com/user-attachments/assets/29359280-1ee1-49c7-b2d3-2a164870c78c" />
+
 ### Task 12: Update an offline guest
+
+<img width="881" height="509" alt="image" src="https://github.com/user-attachments/assets/1dd1db55-211f-4e8e-804a-8915ac566c9a" />
+
+The offline update mostly succeeded, but rsyslog's post-install script failed because it tried to restart the service — something that requires a running init system and /dev/pts, neither of which exist in an offline chroot. This left the package half-configured until the guest was booted for real and dpkg --configure -a was run to finish the setup.
+
+<img width="882" height="240" alt="image" src="https://github.com/user-attachments/assets/a77f47b7-39e3-478d-9909-d5a540a7e379" />
+
+Upgraded packages manually
+
 ### Task 13: Delete a guest image
 
-## Stretch goal — for fast finishers
+<img width="878" height="249" alt="image" src="https://github.com/user-attachments/assets/f6ef6d4b-65ed-4945-ac75-4a44366b2349" />
+
+## Reflection - Lab 4.2: Xen-Tools
+
+1. Contrast the manual guest-creation process from earlier labs with what `xen-create-image` automated for you here. What did you gain, and what visibility into the process did you lose?
+2. Explain, in your own words, what `debootstrap` does, and why a network problem on dom0 would surface as an `xen-create-image` failure rather than a networking error.
+3. `xen-create-image`'s option values can come from the command line, the config file, or the tool's own defaults. Walk through the order of precedence, and give one concrete example from this lab where it mattered.
+4. Why does `xen-delete-image` matter more than simply deleting a guest's `.cfg` file by hand?
