@@ -53,7 +53,16 @@
 ## Part 4 – Where the Defaults Come From
 
 ### Task 8: Inspect the Xen-Tools configuration file
+
+- Inspected the `xen-tools` configuration file and filtered for specific keywords
+
+<img width="514" height="102" alt="image" src="https://github.com/user-attachments/assets/9ff1ec39-9092-4d33-9ba7-2f03f6be64e0" />
+
 ### Task 9: See which distributions are available
+
+- Listed the different distributions available to be installed by `xen-tools`
+
+<img width="414" height="273" alt="image" src="https://github.com/user-attachments/assets/1c0a1a74-d084-4d6b-8215-b004e92b100f" />
 
 ## Part 5 – Build a Second Image with a Different Distribution
 
