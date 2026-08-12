@@ -48,7 +48,9 @@
 
 ### Task 7: Review the build log
 
+- Viewed the log file of the Ubuntu Bionic VM Josh created.
 
+<img width="521" height="650" alt="image" src="https://github.com/user-attachments/assets/5630326a-2de2-4ec9-a95c-c1cac23ebfd8" />
 
 ## Part 4 – Where the Defaults Come From
 
