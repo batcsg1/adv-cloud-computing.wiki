@@ -60,6 +60,10 @@
 ### Task 10: Build a Debian-based guest
 
 - Built a Debian guest running on Debian 10 (Buster)
+  - Used Debian Buster, and added the `--mirror` flag to add the Debian Archive mirror, since Buster is an archived release.
+```bash
+sudo xen-create-image --hostname=lab41img-deb --lvm=ubuntu-vg --dist=buster --mirror=http://archive.debian.org/debian --memory=512M --dhcp
+```
 
 <img width="530" height="716" alt="image" src="https://github.com/user-attachments/assets/f84932ab-ee1b-47c2-9222-486a0b079999" />
 
