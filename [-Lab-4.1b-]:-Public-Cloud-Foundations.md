@@ -292,6 +292,21 @@ aws ec2 create-tags \
 
 <img width="654" height="99" alt="image" src="https://github.com/user-attachments/assets/5c97b18a-0ec9-43d2-a4d2-c4769e3b2401" />
 
+### Step 15: Tear everything down
 
+- Removed second instance
 
+<img width="725" height="306" alt="image" src="https://github.com/user-attachments/assets/2b86fd48-7752-47c7-b3a9-81cf84520a2b" />
+
+- Removed first instance
+
+<img width="851" height="382" alt="image" src="https://github.com/user-attachments/assets/b026427e-5606-4176-ba1d-50028beeb28e" />
+
+- Deleted security group
+
+<img width="969" height="505" alt="image" src="https://github.com/user-attachments/assets/8ddaecff-6170-4fca-9122-6cdfa19c8061" />
+
+- Deleted key pair
+
+<img width="927" height="619" alt="image" src="https://github.com/user-attachments/assets/74fd41c0-024b-472f-991c-6f858a2345dd" />
 
