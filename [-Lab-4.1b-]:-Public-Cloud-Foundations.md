@@ -3,28 +3,160 @@
 ## Part A - Launch Your First VM with the Console
 
 ### A1 - Launch an instance with the console wizard
+
 #### Task 1: Walk the launch wizard, reading every field
+
+Created a EC2 instance with the following configuration:
+- Name: `sb-console-web`
+- Application and OS Image (AMI): Amazon Linux 2023
+- Type: `t3.micro`
+- Key Pair: An ED25519 key pair called `sb-console-key` and saved the private key as `.pem` file.
+- Network settings:
+  - VPC ID: `vpc-08109c6caf4b6187d`
+  - Auto-assigned a public IP
+  - Subnet ID: `subnet-0c86630c9e417d047`
+  - Security Group: `sb-console-sg`
+  - SSH rule: Source: `My IP`
+- Storage:
+  - Volume size: 8 GiB
+- Summary:
+
+<img width="626" height="626" alt="image" src="https://github.com/user-attachments/assets/352127b9-8fe2-4565-bdea-b4a62d3748bf" />
 
 ### A2 - Study the machine you just made
 #### Task 2: Record the key attributes of your instance
+
+<img width="663" height="740" alt="image" src="https://github.com/user-attachments/assets/cf7a99f5-33ac-4bb3-99d6-c26c15256d04" />
+
+| Attribute | Category | Value |
+|---|---|---|
+| Instance ID | Details | i-008d596aa5c837fe4 |
+| Instance state | Details | Running |
+| Instance type | Details | t3.micro |
+| AMI ID | Details | ami-0bdc7d025135d7b49 |
+| AMI name | Details | al2023-ami-2023.12.20260803.3-kernel-6.18-x86_64 |
+| Architecture | Details | x86_64 (per AMI name/kernel) |
+| Platform details | Details | Linux/UNIX |
+| Availability Zone | Details | us-east-1f |
+| VPC ID | Networking | vpc-08109c6caf4b6187d |
+| Subnet ID | Networking | subnet-0c86630c9e417d047 |
+| Public IPv4 address | Networking | 13.222.12.4 |
+| Private IPv4 address | Networking | 172.31.67.58 |
+| Public IPv4 DNS | Networking | ec2-13-222-12-4.compute-1.amazonaws.com |
+| Key pair name | Details | sb-console-key |
+| Security groups | Security | sg-034557de05368c029 (sb-console-sg) |
+| IAM role | Security | – (none attached) |
+| Root device name / type | Storage | /dev/xvda, EBS |
+| EBS volume ID | Storage | vol-0a81a1852a61ca42b |
+| Network interface (ENI) | Networking | Not visible in provided screenshots |
+| Launch time | Details | Mon Aug 17 2026 20:43:33 GMT+1200 (NZST) |
+| Tags | Tags | Name: sb-console-web |
 
 ### A3 - From console fields to CLI parameters
 
 ### Reflection
 
+**1. Wizard defaults and production risks**
+
+| Default | What was chosen | Risk if accepted blindly in production |
+|---|---|---|
+| VPC | Default VPC (vpc-08109c6caf4b6187d) | Default VPCs are flat, permissive, and shared across the account — no proper network segmentation between workloads |
+| Subnet | subnet-0c86630c9e417d047 | Could be a public subnet, unintentionally exposing instances that should be internal-only |
+| Availability Zone | us-east-1f | Single-AZ placement means no fault tolerance — an AZ outage takes the instance down with no failover |
+| Root volume size | 8 GiB | May be undersized for a real workload, forcing an emergency resize later |
+| Public IP setting | Auto-assign enabled (13.222.12.4) | Instance gets a public IP by default, increasing attack surface if it wasn't meant to be internet-facing |
+
+**2. Public vs. private IPv4 after stop/start**
+
+The **private IPv4 (172.31.67.58)** stays the same after a stop/start, since it's tied to the ENI within the subnet. The **public IPv4** is released back to AWS's pool on stop and a new one is assigned on start (unless an Elastic IP is attached). This matters because anything hardcoded to connect via the old public IP — DNS records, SSH configs, bookmarks — breaks after a restart unless an Elastic IP or DNS name is used instead.
+
+**3. Root volume as a separate `vol-` resource**
+
+Listing the root volume as its own EBS resource (`vol-0a81a1852a61ca42b`) shows that compute and storage are decoupled — the volume is network-attached storage with its own lifecycle, independent of the instance. It can persist after termination (if "delete on termination" is off), be detached, snapshotted, or reattached elsewhere. This differs from a typical Xen setup, where the virtual disk is often a local file-backed or LVM-backed image tied more tightly to the host and VM — EBS instead behaves like SAN-style storage that can move between hosts.
+
+
 ## Part B - Connect to Your VM
 
 ### B1 - Option 1: SSH from macOS, Linux, or Windows with OpenSSH
-### B2 - Option 2: PuTTY on Windows
+
+#### Step 1: Connect with the .pem key
+
+<img width="685" height="316" alt="image" src="https://github.com/user-attachments/assets/1e5e9a1d-b861-44d8-a768-a68ff50ef843" />
+
 ### B4 - The same facts from inside the machine
 
+#### Step 3: Query the instance metadata service
+
+<img width="570" height="620" alt="image" src="https://github.com/user-attachments/assets/44cda2ba-1327-4f77-8610-e838b9cc4b3b" />
+
 ## Part C - Configure the AWS CLI on Your VM
+
+#### Step 4: Install the AWS CLI (if it is not already there)
+
+Verified AWS CLI was installed:
+
+<img width="570" height="58" alt="image" src="https://github.com/user-attachments/assets/139b54b3-2d84-4b80-b2d7-0933623b71eb" />
+
+#### Step 5: Give the CLI your credentials
+
+<img width="443" height="75" alt="image" src="https://github.com/user-attachments/assets/cbbd66ed-c9b6-4797-9ea7-88fcfc172ebc" />
+
+<img width="645" height="119" alt="image" src="https://github.com/user-attachments/assets/cfa6e06b-acfa-4190-9bb1-a71bf6bbb3ee" />
+
+#### Step 6: Inspect the files you just created, then verify
+
+<img width="373" height="152" alt="image" src="https://github.com/user-attachments/assets/f69d5b7c-bd0e-4e2e-8b0c-a1c31023e100" />
+
+<img width="648" height="108" alt="image" src="https://github.com/user-attachments/assets/1da385c9-7b0f-4cca-8b85-60f70ac48e4b" />
+
+#### Step 7: Read your instance’s attributes back a third way
+
+<img width="898" height="269" alt="image" src="https://github.com/user-attachments/assets/69233ae0-026f-453f-97d4-f194f93cbc8b" />
+
+The root device is placed at `/dev/xvda` is the virtual disk containing the instance's file-system. And it is similar to the layout of the Xen VMs we made.
 
 ## Part D - Identity: Exploring IAM in the Console and the CLI
 
 ### Task 3: Observe IAM configuration in the AWS Management Console
+
+<img width="686" height="358" alt="image" src="https://github.com/user-attachments/assets/640cf8be-7a24-4630-8860-516c7f5d28c2" />
+
+This policy allows all us (students) to perform the tasks on AWS specified in this lab such as creating, launching and modifying EC2 instances.
+It explicitly denies us to access or modify the policies themselves as shown below:
+
+<img width="752" height="237" alt="image" src="https://github.com/user-attachments/assets/d568f2ce-cbda-44ca-93c4-c1eebf4a5b91" />
+
+
 ### Task 4: See the same identity information from the CLI
+
+<img width="925" height="238" alt="image" src="https://github.com/user-attachments/assets/2345e9bb-f543-4897-8a6b-3971a977126c" />
+
+`aws sts get-caller-identity` shows I'm operating as an **assumed role** (`assumed-role/voclabs/user4376801=Samuel_Batchelor`), not an IAM user — matching the console. This explains the earlier errors: `list-users` was empty because no IAM users exist, and `list-attached-user-policies` failed because "Samuel_Batchelor" is a session name, not a real user. The refusal confirms the lab uses temporary role-based credentials rather than long-lived IAM users.
+
 ### Challenge Task: Retrieve a policy document with the CLI
+
+Listed the policies as text output
+
+```bash
+aws iam list-policies --scope Local \
+  --query 'Policies[].[PolicyName,Arn,DefaultVersionId]' --output text
+```
+
+<img width="909" height="101" alt="image" src="https://github.com/user-attachments/assets/e6ec8213-e40c-4df7-b59b-b6d511b860a7" />
+
+
+Retrived a policy document and output it to a JSON file
+
+```bash
+aws iam get-policy-version \
+  --policy-arn arn:aws:iam::642562149745:policy/c220907a5570868l15921351t1w642562149745-VocLabPolicy3-XBJGFlxmnyhl \
+  --version-id v1 \
+  --query 'PolicyVersion.Document' \
+  --output json > vocLabPolicy1.json
+```
+
+<img width="950" height="92" alt="image" src="https://github.com/user-attachments/assets/1a0eb4ff-b98d-4c66-b5db-2cfd58e70ce9" />
+
 
 ## Part E - Launching a Second Instance from the CLI
 
