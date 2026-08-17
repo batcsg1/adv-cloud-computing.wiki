@@ -1,105 +1,199 @@
-# Lab 5.1 — Commands Only
-
 ## Part B
 
 ### Task 1
 
+#### Designing the VPC
+
 ```
 VPC CIDR: 10.0.0.0/16
-
-Name        CIDR            AZ           Tier
-public-a    10.0.1.0/24     us-east-1a   public
-public-b    10.0.2.0/24     us-east-1b   public
-private-a   10.0.11.0/24    us-east-1a   private
-private-b   10.0.12.0/24    us-east-1b   private
 ```
+The VPC has room for 2^16 (65,536) addresses.
+ 
+| Name | CIDR | AZ | Tier |
+|---|---|---|---|
+| public-a | 10.0.1.0/24 | us-east-1a | public |
+| public-b | 10.0.2.0/24 | us-east-1b | public |
+| private-a | 10.0.11.0/24 | us-east-1a | private |
+| private-b | 10.0.12.0/24 | us-east-1b | private |
 
 ## Part C
 
-### Step 1
+### Step 1: Create the VPC and capture its ID
 
 ```bash
 VPC_ID=$(aws ec2 create-vpc \
   --cidr-block 10.0.0.0/16 \
   --tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=lab5-vpc}]' \
   --query 'Vpc.VpcId' --output text)
-
+```
+```bash
 echo $VPC_ID
-
+```
+```bash
 aws ec2 modify-vpc-attribute --vpc-id $VPC_ID --enable-dns-hostnames
 ```
+Created the VPC, echoed the VPC ID and enabled DNS hostnames
 
-### Step 2
+<img width="808" height="174" alt="image" src="https://github.com/user-attachments/assets/cf7cfcd8-2c99-4304-835a-de4a5c1b1262" />
+
+### Step 2: Create the four subnets (2 Public and 2 Private Subnets)
+
+Declare availability zones
 
 ```bash
 AZ_A=us-east-1a ; AZ_B=us-east-1b
+```
+<img width="396" height="24" alt="image" src="https://github.com/user-attachments/assets/1042af33-8e74-409b-b297-7c90716cef8b" />
 
+Declaring the public subnets
+
+```bash
 PUB_A=$(aws ec2 create-subnet --vpc-id $VPC_ID \
   --cidr-block 10.0.1.0/24 --availability-zone $AZ_A \
   --tag-specifications 'ResourceType=subnet,Tags=[{Key=Name,Value=lab5-public-a}]' \
   --query 'Subnet.SubnetId' --output text)
+```
 
+```bash
 PUB_B=$(aws ec2 create-subnet --vpc-id $VPC_ID \
   --cidr-block 10.0.2.0/24 --availability-zone $AZ_B \
   --tag-specifications 'ResourceType=subnet,Tags=[{Key=Name,Value=lab5-public-b}]' \
   --query 'Subnet.SubnetId' --output text)
+```
 
+<img width="862" height="180" alt="image" src="https://github.com/user-attachments/assets/8c7107b9-33ca-4a8b-b8ea-3207d6a0e180" />
+
+
+Declaring the private subnets
+
+```bash
 PRIV_A=$(aws ec2 create-subnet --vpc-id $VPC_ID \
   --cidr-block 10.0.11.0/24 --availability-zone $AZ_A \
   --tag-specifications 'ResourceType=subnet,Tags=[{Key=Name,Value=lab5-private-a}]' \
   --query 'Subnet.SubnetId' --output text)
+```
 
+```bash
 PRIV_B=$(aws ec2 create-subnet --vpc-id $VPC_ID \
   --cidr-block 10.0.12.0/24 --availability-zone $AZ_B \
   --tag-specifications 'ResourceType=subnet,Tags=[{Key=Name,Value=lab5-private-b}]' \
   --query 'Subnet.SubnetId' --output text)
+```
 
+<img width="873" height="181" alt="image" src="https://github.com/user-attachments/assets/57dcaffd-11e8-4bea-8798-5a0e3569821a" />
+
+Launching the public subnets with public IPs upon launch.
+
+```bash
 aws ec2 modify-subnet-attribute --subnet-id $PUB_A --map-public-ip-on-launch
 aws ec2 modify-subnet-attribute --subnet-id $PUB_B --map-public-ip-on-launch
 ```
 
-### Step 3
+<img width="689" height="31" alt="image" src="https://github.com/user-attachments/assets/f034913b-c1c8-4cc2-b165-f1ca6bb7defc" />
+
+### Step 3: Internet gateway and the public route table
+
+Creating the internet gateway
 
 ```bash
 IGW_ID=$(aws ec2 create-internet-gateway \
   --tag-specifications 'ResourceType=internet-gateway,Tags=[{Key=Name,Value=lab5-igw}]' \
   --query 'InternetGateway.InternetGatewayId' --output text)
+```
+<img width="743" height="50" alt="image" src="https://github.com/user-attachments/assets/be2d68a5-2168-40fc-b715-7dd0834e49a7" />
 
+Attach the IGW to the VPC
+
+```bash
 aws ec2 attach-internet-gateway --vpc-id $VPC_ID --internet-gateway-id $IGW_ID
+```
 
+<img width="698" height="25" alt="image" src="https://github.com/user-attachments/assets/195c7e01-9e43-40be-991d-f3b6a86ba411" />
+
+
+Create a public route table for the VPC
+
+```bash
 PUB_RT=$(aws ec2 create-route-table --vpc-id $VPC_ID \
   --tag-specifications 'ResourceType=route-table,Tags=[{Key=Name,Value=lab5-public-rt}]' \
   --query 'RouteTable.RouteTableId' --output text)
+```
 
+<img width="764" height="61" alt="image" src="https://github.com/user-attachments/assets/feadb591-3451-4da8-ae11-6361402c3224" />
+
+Create a default route for the VPC
+
+```bash
 aws ec2 create-route --route-table-id $PUB_RT \
   --destination-cidr-block 0.0.0.0/0 --gateway-id $IGW_ID
+```
 
+<img width="510" height="81" alt="image" src="https://github.com/user-attachments/assets/35c3c133-fb99-4b1e-ae9a-d3fb78ee5bb1" />
+
+Associate the public routing table with the two public subnets `PUB_A` and `PUB_B`
+
+```bash
 aws ec2 associate-route-table --route-table-id $PUB_RT --subnet-id $PUB_A
 aws ec2 associate-route-table --route-table-id $PUB_RT --subnet-id $PUB_B
 ```
 
-### Step 4
+Confirmed and verified the association of the route tables to the public subnets
+
+<img width="680" height="217" alt="image" src="https://github.com/user-attachments/assets/b1c80af1-d759-4f64-8b96-5113aa8085c8" />
+
+### Step 4: Security groups, including the group-as-source rule
+
+Obtain my Public IP
 
 ```bash
 MY_IP=$(curl -s https://checkip.amazonaws.com)
+```
 
+<img width="451" height="67" alt="image" src="https://github.com/user-attachments/assets/e88c8acb-c2f4-49d9-88a0-10e5fc37a9fd" />
+
+Create a security group for web servers
+
+```bash
 WEB_SG=$(aws ec2 create-security-group --vpc-id $VPC_ID \
   --group-name lab5-web-sg --description "Web tier" \
   --query 'GroupId' --output text)
+```
+<img width="526" height="58" alt="image" src="https://github.com/user-attachments/assets/2a846ad2-98d6-4363-a22b-c6846f47da8d" />
 
+Create a security group for database servers
+
+```bash
 DB_SG=$(aws ec2 create-security-group --vpc-id $VPC_ID \
   --group-name lab5-db-sg --description "DB tier" \
   --query 'GroupId' --output text)
+```
 
+<img width="519" height="58" alt="image" src="https://github.com/user-attachments/assets/502605aa-cf8f-40f5-ba37-d376b12d4088" />
+
+Create an inbound rule for allowing all HTTP traffic within the web SG
+
+```bash
 aws ec2 authorize-security-group-ingress --group-id $WEB_SG \
   --protocol tcp --port 80 --cidr 0.0.0.0/0
+```
 
+<img width="450" height="341" alt="image" src="https://github.com/user-attachments/assets/34e533de-e72e-4f0c-812a-6d0d6efffa69" />
+
+Create an inbound rule allowing SSH connections only from my public IP for the Web SG
+
+```bash
 aws ec2 authorize-security-group-ingress --group-id $WEB_SG \
   --protocol tcp --port 22 --cidr ${MY_IP}/32
+```
 
+<img width="438" height="342" alt="image" src="https://github.com/user-attachments/assets/fb8af29e-946a-4196-aa88-03338719aa28" />
+
+
+```bash
 aws ec2 authorize-security-group-ingress --group-id $DB_SG \
   --protocol tcp --port 3306 --source-group $WEB_SG
-
+```
+```bash
 aws ec2 authorize-security-group-ingress --group-id $DB_SG \
   --protocol tcp --port 22 --source-group $WEB_SG
 ```
