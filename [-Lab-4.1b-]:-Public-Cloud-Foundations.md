@@ -256,8 +256,42 @@ aws ec2 modify-instance-attribute \
 
 ### Step 14: Connect over SSH
 
+<img width="608" height="346" alt="image" src="https://github.com/user-attachments/assets/2c9a3a07-8d2d-497d-8949-eaed76f4f956" />
 
 
 ## Part G - Tagging, Cost Hygiene, and Cleanup
 
 ### Task 5: Tag your resources consistently
+
+### Instance
+
+```bash
+aws ec2 create-tags \
+  --resources i-03177e74b0601b577 \
+  --tags Key=Name,Value=ab12-cli-web Key=Owner,Value=SB Key=Lab,Value=lab4-foundations
+```
+
+<img width="648" height="100" alt="image" src="https://github.com/user-attachments/assets/58f7836c-334c-41b1-96d5-7fa520da2675" />
+
+### Key Pair
+
+```bash
+aws ec2 create-tags \
+  --resources key-0df78ec72d5f57b23 \
+  --tags Key=Name,Value=ab12-labkey Key=Owner,Value=SB Key=Lab,Value=lab4-foundations
+```
+<img width="670" height="93" alt="image" src="https://github.com/user-attachments/assets/901c65ac-4bea-4445-bfe5-424dffab7819" />
+
+### Security Group
+
+```bash
+aws ec2 create-tags \
+  --resources sg-05cd6b497ad5576b3 \
+  --tags Key=Name,Value=ab12-cli-sg Key=Owner,Value=SB Key=Lab,Value=lab4-foundations
+```
+
+<img width="654" height="99" alt="image" src="https://github.com/user-attachments/assets/5c97b18a-0ec9-43d2-a4d2-c4769e3b2401" />
+
+
+
+
