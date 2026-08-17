@@ -292,6 +292,22 @@ aws ec2 create-tags \
 
 <img width="654" height="99" alt="image" src="https://github.com/user-attachments/assets/5c97b18a-0ec9-43d2-a4d2-c4769e3b2401" />
 
+## Reflection
+
+**1. Port 22 open to 0.0.0.0/0**
+Any IP on the internet could try to connect, triggering constant automated brute-force login attempts from botnets scanning for open port 22. A `/32` rule blocks these before they ever reach the OS.
+
+**2. What the default VPC hides**
+It auto-picks a CIDR range, public subnets with auto-assigned public IPs, an attached internet gateway, and a permissive route table — all set up for convenience. Later I'd want private subnets, custom CIDR ranges, and controlled routing instead.
+
+**3. Console vs CLI — first time vs tenth time**
+Console was faster the first time — no syntax needed, defaults visible. CLI would be faster by the tenth time — one command reproduces the exact setup instantly. Console suits exploration; CLI suits repeatable, known configurations.
+
+**4. CLI on the EC2 instance vs. my laptop**
+Advantage: credentials never touch my laptop, so a compromised laptop leaks nothing. Disadvantage: temporary credentials expire and must be re-pasted each session, and I lose my local files/editor.
+
+
+
 ### Step 15: Tear everything down
 
 - Removed second instance
