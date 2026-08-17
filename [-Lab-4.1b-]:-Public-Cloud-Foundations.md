@@ -216,6 +216,46 @@ aws ec2 run-instances \
 
 ## Part F - Security Groups: Your First Network Boundary
 
+### Step 12: Find your public IP and create a scoped security group
+
+```bash
+curl -s https://checkip.amazonaws.com
+```
+
+<img width="498" height="46" alt="image" src="https://github.com/user-attachments/assets/0e4dbd2e-fb8b-4f2a-82e4-c93d05d37de0" />
+
+- Create security group
+
+```bash
+aws ec2 create-security-group \
+  --group-name ab12-cli-sg \
+  --description "Lab - SSH from my IP only" \
+  --query 'GroupId' --output text
+```
+
+<img width="461" height="103" alt="image" src="https://github.com/user-attachments/assets/b1e1d149-5da4-4de7-9679-5f7f512e42f4" />
+
+- Added allow inbound SSH rule
+
+```bash
+aws ec2 authorize-security-group-ingress \
+  --group-id sg-05cd6b497ad5576b3 \
+  --protocol tcp --port 22 \
+  --cidr 13.222.12.4/32
+```
+
+<img width="832" height="389" alt="image" src="https://github.com/user-attachments/assets/568c68dd-a1e3-42b1-91f4-9a4a1fae78b6" />
+
+### Step 13: Attach the security group to your instance
+
+```bash
+aws ec2 modify-instance-attribute \
+  --instance-id i-03177e74b0601b577 \
+  --groups sg-05cd6b497ad5576b3
+```
+
+### Step 14: Connect over SSH
+
 
 
 ## Part G - Tagging, Cost Hygiene, and Cleanup
