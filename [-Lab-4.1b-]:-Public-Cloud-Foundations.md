@@ -160,9 +160,63 @@ aws iam get-policy-version \
 
 ## Part E - Launching a Second Instance from the CLI
 
+### Step 8: Create a key pair
+
+<img width="419" height="79" alt="image" src="https://github.com/user-attachments/assets/ac67fb22-8153-44f8-b731-ac01aea54209" />
+
+<img width="418" height="21" alt="image" src="https://github.com/user-attachments/assets/3987d495-13b8-4b0c-9bed-2fabdf253ea9" />
+
+
+### Step 9: Find a current Amazon Linux AMI ID
+
+<img width="625" height="122" alt="image" src="https://github.com/user-attachments/assets/30bdcd87-42ac-4d5b-9eb9-d64bcdc4ce5e" />
+
+AMI ID mentioned in Task 2: `ami-0bdc7d025135d7b49`
+
+### Step 10: Launch the instance via the CLI
+
+```bash
+aws ec2 run-instances \
+  --image-id ami-0260fb21be1fd50db \
+  --instance-type t3.micro \
+  --key-name ab12-labkey \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=ab12-cli-web}]' \
+  --query 'Instances[0].InstanceId' \
+  --output text
+```
+
+<img width="652" height="159" alt="image" src="https://github.com/user-attachments/assets/5549b2e2-66e3-477a-a064-45f56ccb06ed" />
+
+### Step 11: Check instance status and get its public IP
+
+```bash
+aws ec2 describe-instances \
+  --instance-ids i-03177e74b0601b577 \
+  --query 'Reservations[0].Instances[0].[State.Name,PublicIpAddress]' \
+  --output text
+```
+
+<img width="559" height="99" alt="image" src="https://github.com/user-attachments/assets/c55ba83e-099e-4699-b691-6010361a9ee1" />
+
 ### Challenge Task: Match your console instance exactly
 
+```bash
+aws ec2 run-instances \
+  --image-id ami-0bdc7d025135d7b49 \
+  --instance-type t3.micro \
+  --key-name sb-console-key \
+  --network-interfaces '[{"DeviceIndex":0,"SubnetId":"subnet-0c86630c9e417d047","Groups":["sg-034557de05368c029"],"AssociatePublicIpAddress":true}]' \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=ab12-cli-web-clone}]' \
+  --query 'Instances[0].InstanceId' \
+  --output text
+```
+
+<img width="932" height="196" alt="image" src="https://github.com/user-attachments/assets/648ba8b7-0a84-45a8-acdb-61a9c9126e6b" />
+
+
 ## Part F - Security Groups: Your First Network Boundary
+
+
 
 ## Part G - Tagging, Cost Hygiene, and Cleanup
 
