@@ -776,7 +776,23 @@ echo "==> Torn down."
 
 Re-running both `deploy-vpc.sh` and `destroy-vpc.sh` in a new AWS session
 
+<img width="388" height="720" alt="image" src="https://github.com/user-attachments/assets/8080b451-2ee4-4f13-a78a-3ae98f632000" />
 
+The deploy script worked
+
+Viewed the VPCs and the two web and DB EC2 instances created
+
+<img width="555" height="265" alt="image" src="https://github.com/user-attachments/assets/02489fde-d13d-463d-9aae-ecc6270a831f" />
+
+<img width="677" height="405" alt="image" src="https://github.com/user-attachments/assets/23403c2e-2b82-4b13-a13a-91aaa8698aef" />
+
+Ran the destroy script and successfully deleted all the associated resources part of the `cli-VPC` VPC
+
+<img width="311" height="377" alt="image" src="https://github.com/user-attachments/assets/5090d702-2acf-4009-b467-106d49f2af88" />
+
+<img width="1004" height="250" alt="image" src="https://github.com/user-attachments/assets/4f052c97-4d31-44cb-9f07-8f567d499dcc" />
+
+<img width="968" height="251" alt="image" src="https://github.com/user-attachments/assets/86f3c6e1-3030-4f75-8666-1c462dbf740b" />
 
 ### Reflection
 
