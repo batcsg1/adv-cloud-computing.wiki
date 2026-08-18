@@ -188,62 +188,184 @@ aws ec2 authorize-security-group-ingress --group-id $WEB_SG \
 
 <img width="438" height="342" alt="image" src="https://github.com/user-attachments/assets/fb8af29e-946a-4196-aa88-03338719aa28" />
 
+Created an inbound rule for allowing MYSQL database traffic to the database servers only from the web servers
 
 ```bash
 aws ec2 authorize-security-group-ingress --group-id $DB_SG \
   --protocol tcp --port 3306 --source-group $WEB_SG
 ```
+
+<img width="772" height="355" alt="image" src="https://github.com/user-attachments/assets/6568f486-1099-4680-b685-ade1190464c0" />
+
+Creating an inbound rule allowing SSH traffic to the database servers only from the web servers.
+
 ```bash
 aws ec2 authorize-security-group-ingress --group-id $DB_SG \
   --protocol tcp --port 22 --source-group $WEB_SG
 ```
 
-### Step 5
+### Step 5: NAT gateway and the private route table
+
+Allocate an Elastic IP (EIP) to our VPC
 
 ```bash
 EIP_ALLOC=$(aws ec2 allocate-address --domain vpc --query 'AllocationId' --output text)
+```
 
+<img width="753" height="55" alt="image" src="https://github.com/user-attachments/assets/69e65db6-5a74-49f8-8d93-d47c792eaf9a" />
+
+Creating a NAT gateway and allocating the created EIP to it
+
+```bash
 NAT_ID=$(aws ec2 create-nat-gateway --subnet-id $PUB_A \
   --allocation-id $EIP_ALLOC \
   --query 'NatGateway.NatGatewayId' --output text)
+```
 
+<img width="544" height="52" alt="image" src="https://github.com/user-attachments/assets/25bc8fae-cf95-47ed-84d0-e009c3579a4f" />
+
+Waiting for the availbility of the newly created NAT gateway
+
+```bash
 aws ec2 wait nat-gateway-available --nat-gateway-ids $NAT_ID
+```
 
+Creating a private routing table
+
+```bash
 PRIV_RT=$(aws ec2 create-route-table --vpc-id $VPC_ID \
   --tag-specifications 'ResourceType=route-table,Tags=[{Key=Name,Value=lab5-private-rt}]' \
   --query 'RouteTable.RouteTableId' --output text)
+```
 
+<img width="768" height="60" alt="image" src="https://github.com/user-attachments/assets/da3078f5-e790-42a4-a9a5-ed865754ed5f" />
+
+Created a default route through the NAT gateway allowing devices on the private subnets to access the internet.
+
+```bash
 aws ec2 create-route --route-table-id $PRIV_RT \
   --destination-cidr-block 0.0.0.0/0 --nat-gateway-id $NAT_ID
+```
 
+<img width="543" height="85" alt="image" src="https://github.com/user-attachments/assets/977e6df1-df7a-4d3a-8552-9943fc581f2c" />
+
+Associating the private route table to the private subnets
+
+```bash
 aws ec2 associate-route-table --route-table-id $PRIV_RT --subnet-id $PRIV_A
 aws ec2 associate-route-table --route-table-id $PRIV_RT --subnet-id $PRIV_B
 ```
 
-### Step 6
+<img width="667" height="221" alt="image" src="https://github.com/user-attachments/assets/92efdafd-ec53-4651-b391-d78fb00e28fb" />
+
+
+### Step 6: Launch both tiers
+
+Selecting an the Amazon Linux 2023 AMI
 
 ```bash
 AMI_ID=$(aws ec2 describe-images --owners amazon \
   --filters "Name=name,Values=al2023-ami-2023.*-x86_64" "Name=state,Values=available" \
   --query 'sort_by(Images, &CreationDate)[-1].ImageId' --output text)
+```
 
+<img width="746" height="54" alt="image" src="https://github.com/user-attachments/assets/43a60a01-ae0a-47ce-bd5a-d109a4befe2d" />
+
+Created the key pair for using key based SSH to remote into the new instances
+
+```bash
+aws ec2 create-key-pair --key-name lab5-key \
+  --query 'KeyMaterial' --output text > lab5-key.pem
+```
+Setting read-only access to the key for my user and blocking other users
+
+```bash
+chmod 400 lab5-key.pem
+```
+<img width="471" height="104" alt="image" src="https://github.com/user-attachments/assets/88a0bd54-f961-458e-a906-b6e61e60004c" />
+
+#### Web tier
+
+Creating a custom MariaDB and Apache install script called `web-userdata.sh`
+
+```bash
+tee web-userdata.sh << 'EOF'
+#!/bin/bash
+dnf install -y httpd mariadb105
+systemctl enable --now httpd
+echo "<h1>Web tier: $(hostname)</h1>" > /var/www/html/index.html
+EOF
+```
+
+<img width="546" height="163" alt="image" src="https://github.com/user-attachments/assets/4c5ff4e9-167b-4d3b-9040-3583d36d2f26" />
+Made the script executable with:
+
+```bash
+chmod +x web-userdata.sh
+```
+
+Creating a web server EC2 instance
+
+```bash
 WEB_ID=$(aws ec2 run-instances --image-id $AMI_ID --instance-type t2.micro \
-  --subnet-id $PUB_A --security-group-ids $WEB_SG --key-name <your-key> \
+  --subnet-id $PUB_A --security-group-ids $WEB_SG --key-name lab5-key \
   --user-data file://web-userdata.sh \
   --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lab5-web}]' \
   --query 'Instances[0].InstanceId' --output text)
+```
 
-DB_ID=$(aws ec2 run-instances --image-id $AMI_ID --instance-type t2.micro \
-  --subnet-id $PRIV_A --security-group-ids $DB_SG --key-name <your-key> \
-  --user-data file://db-userdata.sh \
-  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lab5-db}]' \
-  --query 'Instances[0].InstanceId' --output text)
+<img width="547" height="133" alt="image" src="https://github.com/user-attachments/assets/8b94ca48-b9ab-47f8-b145-3cc5f6d81868" />
 
-aws ec2 wait instance-running --instance-ids $WEB_ID $DB_ID
+Verifying the public IP address on the new web server instance
 
+```
 aws ec2 describe-instances --instance-ids $WEB_ID \
   --query 'Reservations[0].Instances[0].PublicIpAddress' --output text
 ```
+
+<img width="551" height="84" alt="image" src="https://github.com/user-attachments/assets/086af2f1-8c64-4ac7-8fb5-6a8f521fdf37" />
+
+#### Database tier
+
+Creating a MariaDB install script called `db-userdata.sh`
+
+```bash
+tee db-userdata.sh << 'EOF'
+#!/bin/bash
+dnf install -y mariadb105-server
+systemctl enable --now mariadb
+mysql -e "CREATE USER 'app'@'10.0.%' IDENTIFIED BY 'labpass123';
+GRANT ALL ON test.* TO 'app'@'10.0.%';"
+EOF
+```
+
+Made the script executable using:
+
+```bash
+chmod +x db-userdata.sh
+```
+
+<img width="547" height="269" alt="image" src="https://github.com/user-attachments/assets/e478f605-4bbe-4517-9c84-e2e9c248a8bd" />
+
+Creating the database instance
+
+```bash
+DB_ID=$(aws ec2 run-instances --image-id $AMI_ID --instance-type t2.micro \
+  --subnet-id $PRIV_A --security-group-ids $DB_SG --key-name lab5-key \
+  --user-data file://db-userdata.sh \
+  --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=lab5-db}]' \
+  --query 'Instances[0].InstanceId' --output text)
+```
+
+<img width="554" height="135" alt="image" src="https://github.com/user-attachments/assets/fd739ca0-4ed9-461b-b408-47e78511c8a6" />
+
+Waiting for both instances until they are successfully running
+
+```bash
+aws ec2 wait instance-running --instance-ids $WEB_ID $DB_ID
+```
+
+Web and DB Script contents:
 
 `web-userdata.sh`:
 
