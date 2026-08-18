@@ -774,6 +774,10 @@ aws ec2 delete-vpc --vpc-id $VPC_ID
 echo "==> Torn down."
 ```
 
+Re-running both `deploy-vpc.sh` and `destroy-vpc.sh` in a new AWS session
+
+
+
 ### Reflection
 
 1. The console build versus running the script. Now imagine building this topology in three regions for four environments (dev, test, staging, production). Which approach would you opt for, and why?
@@ -787,8 +791,4 @@ echo "==> Torn down."
 3. You wrote the tear-down by hand, in reverse dependency order. List the dependencies you had to respect. How would a tool that understood the dependency graph have generated this for you?
 
    *Answer:*
-
-## Part E – Tear-Down
-
-### Task 4
 
