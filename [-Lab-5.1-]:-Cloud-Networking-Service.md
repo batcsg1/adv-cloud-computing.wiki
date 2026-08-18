@@ -5,8 +5,11 @@
 #### Designing the VPC
 
 ```
-VPC CIDR: 10.0.0.0/16
+1. VPC CIDR: 10.0.0.0/16
 ```
+
+2. Subnets
+
 The VPC has room for 2^16 (65,536) addresses.
  
 | Name | CIDR | AZ | Tier |
@@ -15,6 +18,11 @@ The VPC has room for 2^16 (65,536) addresses.
 | public-b | 10.0.2.0/24 | us-east-1b | public |
 | private-a | 10.0.11.0/24 | us-east-1a | private |
 | private-b | 10.0.12.0/24 | us-east-1b | private |
+
+3. Target Diagram
+
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/25a80184-f3e8-4d50-9ea8-3b92333c046b" />
+
 
 ## Part C - Build Network Using AWS CLI
 
@@ -419,7 +427,23 @@ Assigned the public ip to the `WEB_IP` variable
 
 <img width="454" height="38" alt="image" src="https://github.com/user-attachments/assets/59ec263f-d27e-4ff9-8d93-9282b7603bc3" />
 
+Re-ran the script and got an issue with the key pair:
 
+<img width="358" height="43" alt="image" src="https://github.com/user-attachments/assets/0a747a4d-3638-4e6f-bdb8-d8c369f6bb94" />
+
+Found that the issue was because of the key already existing, as this script on its second run tried to create the key again but got denied.
+
+Added line to remove the key just in case
+
+<img width="363" height="93" alt="image" src="https://github.com/user-attachments/assets/9d5b35df-e334-4800-b081-c86f457ce433" />
+
+Ran the script for a third time and got an error saying the key pair already exists on AWS
+
+<img width="788" height="106" alt="image" src="https://github.com/user-attachments/assets/5a6eddcf-e396-4499-9b22-55bc38be9450" />
+
+Added if statement to check if the key exists or not
+
+<img width="577" height="169" alt="image" src="https://github.com/user-attachments/assets/f4ea1a99-8ccd-4695-8e6d-7de0b370659e" />
 
 
 
