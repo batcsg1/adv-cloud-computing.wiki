@@ -455,15 +455,324 @@ I realised the destroy scripts needs more variables in the `.env` file produced 
 
 <img width="178" height="180" alt="image" src="https://github.com/user-attachments/assets/bb2e8bf6-3574-407d-b07f-91127bae94e1" />
 
-Had to exit and re-enter the lab.
+Final script:
+
+```bash
+#!/bin/bash
+# deploy-vpc.sh - build a two-tier VPC
+set -euo pipefail
+# Note that you will need to source or export your AWS credential to make your script work
+
+PREFIX="${1:-cli}"
+CIDR="${2:-10.1.0.0/16}"
+BASE=$(echo "$CIDR" | cut -d. -f1-2)
+
+AZ_A="us-east-1a"; AZ_B="us-east-1b"
+
+KEY_NAME="key-pair"
+
+## Creating VPC
+
+echo "==> Creating VPC ${PREFIX} (${CIDR})"
+VPC_ID=$(aws ec2 create-vpc --cidr-block "$CIDR" \
+--tag-specifications "ResourceType=vpc,Tags=[{Key=Name,Value=${PREFIX}-vpc}]" \
+--query 'Vpc.VpcId' --output text)
+echo " VPC_ID=$VPC_ID"
+
+## Enable DNS hostnames on the VPC
+
+echo "==> Enabling DNS hostnames on ${CIDR}"
+
+if aws ec2 modify-vpc-attribute --vpc-id $VPC_ID --enable-dns-hostnames; then
+  echo "succeeded"
+else
+  echo "failed"
+  exit 1
+fi
+
+## Creating the public subnets
+
+echo "==> Creating the public subnets"
+
+PUB_A_CIDR="${BASE}.1.0/24"
+
+PUB_A=$(aws ec2 create-subnet --vpc-id $VPC_ID \
+  --cidr-block $PUB_A_CIDR --availability-zone $AZ_A \
+  --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=${PREFIX}-public-a}]" \
+  --query 'Subnet.SubnetId' --output text)
+
+echo "Public Subnet A: ${PUB_A} (${PUB_A_CIDR})"
+
+PUB_B_CIDR="${BASE}.2.0/24"
+
+PUB_B=$(aws ec2 create-subnet --vpc-id $VPC_ID \
+  --cidr-block $PUB_B_CIDR --availability-zone $AZ_B \
+  --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=${PREFIX}-public-b}]" \
+  --query 'Subnet.SubnetId' --output text)
+
+echo "Public Subnet B: ${PUB_B} (${PUB_B_CIDR})"
+
+## Creating the private subnets
+
+echo "==> Creating the private subnets"
+
+PRIV_A_CIDR="${BASE}.11.0/24"
+PRIV_A=$(aws ec2 create-subnet --vpc-id $VPC_ID \
+  --cidr-block $PRIV_A_CIDR --availability-zone $AZ_A \
+  --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=${PREFIX}-private-a}]" \
+  --query 'Subnet.SubnetId' --output text)
+echo "Private Subnet A: ${PRIV_A} (${PRIV_A_CIDR})"
+
+PRIV_B_CIDR="${BASE}.12.0/24"
+PRIV_B=$(aws ec2 create-subnet --vpc-id $VPC_ID \
+  --cidr-block $PRIV_B_CIDR --availability-zone $AZ_B \
+  --tag-specifications "ResourceType=subnet,Tags=[{Key=Name,Value=${PREFIX}-private-b}]" \
+  --query 'Subnet.SubnetId' --output text)
+echo "Private Subnet B: ${PRIV_B} (${PRIV_B_CIDR})"
+
+# Launch the public subnets with public IPs upon launch
+
+aws ec2 modify-subnet-attribute --subnet-id $PUB_A --map-public-ip-on-launch
+aws ec2 modify-subnet-attribute --subnet-id $PUB_B --map-public-ip-on-launch
+
+## Creating the internet gateway
+
+echo "==> Creating the internet gateway"
+
+IGW_ID=$(aws ec2 create-internet-gateway \
+  --tag-specifications "ResourceType=internet-gateway,Tags=[{Key=Name,Value=${PREFIX}-igw}]" \
+  --query 'InternetGateway.InternetGatewayId' --output text)
+
+echo "IGW_ID=$IGW_ID"
+
+echo "===> Attaching the internet gateway to VPC ${CIDR}"
+
+aws ec2 attach-internet-gateway --vpc-id $VPC_ID --internet-gateway-id $IGW_ID
+
+echo "==> Creating public route table for VPC ${CIDR}"
+
+PUB_RT=$(aws ec2 create-route-table --vpc-id $VPC_ID \
+  --tag-specifications "ResourceType=route-table,Tags=[{Key=Name,Value=${PREFIX}-public-rt}]" \
+  --query 'RouteTable.RouteTableId' --output text)
+
+echo "==> Creating default route for ${VPC_ID}'s public route table"
+
+aws ec2 create-route --route-table-id $PUB_RT \
+  --destination-cidr-block 0.0.0.0/0 --gateway-id $IGW_ID
+
+echo "==> Associating public route table with subnets ${PUB_A_CIDR} & ${PUB_B_CIDR}"
+
+aws ec2 associate-route-table --route-table-id $PUB_RT --subnet-id $PUB_A
+aws ec2 associate-route-table --route-table-id $PUB_RT --subnet-id $PUB_B
+
+## Create security groups
+
+## Obtain Public IP
+
+MY_IP=$(curl -s https://checkip.amazonaws.com)
+
+## Create a web security group
+
+echo "==> Creating web security group"
+
+WEB_SG=$(aws ec2 create-security-group --vpc-id $VPC_ID \
+  --group-name ${PREFIX}-web-sg --description "Web tier" \
+  --query 'GroupId' --output text)
+
+## Create a database security group
+
+echo "==> Creating database security group"
+
+DB_SG=$(aws ec2 create-security-group --vpc-id $VPC_ID \
+  --group-name ${PREFIX}-db-sg --description "DB tier" \
+  --query 'GroupId' --output text)
+
+## Create inbound security rules
+
+echo "==> Creating inbound security rules"
+
+aws ec2 authorize-security-group-ingress --group-id $WEB_SG \
+  --protocol tcp --port 80 --cidr 0.0.0.0/0
+echo "Allowed HTTP (80) to ${WEB_SG} from 0.0.0.0/0"
+
+aws ec2 authorize-security-group-ingress --group-id $WEB_SG \
+  --protocol tcp --port 22 --cidr ${MY_IP}/32
+echo "Allowed SSH (22) to ${WEB_SG} from ${MY_IP}/32"
+
+aws ec2 authorize-security-group-ingress --group-id $DB_SG \
+  --protocol tcp --port 3306 --source-group $WEB_SG
+echo "Allowed MySQL (3306) to ${DB_SG} from ${WEB_SG}"
+
+aws ec2 authorize-security-group-ingress --group-id $DB_SG \
+  --protocol tcp --port 22 --source-group $WEB_SG
+echo "Allowed SSH (22) to ${DB_SG} from ${WEB_SG}"
+
+## Creating a NAT Gateway
+
+echo "==> Creating NAT Gateway"
+
+EIP_ALLOC=$(aws ec2 allocate-address --domain vpc --query 'AllocationId' --output text)
+
+NAT_ID=$(aws ec2 create-nat-gateway --subnet-id $PUB_A \
+  --allocation-id $EIP_ALLOC \
+  --query 'NatGateway.NatGatewayId' --output text)
+
+echo "==> Waiting for NAT gateway availability"
+
+aws ec2 wait nat-gateway-available --nat-gateway-ids $NAT_ID
+
+## Creating a private route table
+
+echo "==> Creating a private route table for VPC ${CIDR}"
+
+PRIV_RT=$(aws ec2 create-route-table --vpc-id $VPC_ID \
+  --tag-specifications "ResourceType=route-table,Tags=[{Key=Name,Value=${PREFIX}-private-rt}]" \
+  --query 'RouteTable.RouteTableId' --output text)
+
+echo "==> Creating a default route through NAT Gateway: ${NAT_ID}"
+
+aws ec2 create-route --route-table-id $PRIV_RT \
+  --destination-cidr-block 0.0.0.0/0 --nat-gateway-id $NAT_ID
+
+echo "==> Associating private route table with subnets ${PRIV_A_CIDR} & ${PRIV_B_CIDR}"
+
+aws ec2 associate-route-table --route-table-id $PRIV_RT --subnet-id $PRIV_A
+aws ec2 associate-route-table --route-table-id $PRIV_RT --subnet-id $PRIV_B
+
+echo "==> Fetching AMI AL2023"
+
+AMI_ID=$(aws ec2 describe-images --owners amazon \
+  --filters "Name=name,Values=al2023-ami-2023.*-x86_64" "Name=state,Values=available" \
+  --query 'sort_by(Images, &CreationDate)[-1].ImageId' --output text)
+
+echo "==> Creating key-pair for remoting into new instances"
+if aws ec2 describe-key-pairs --key-names "$KEY_NAME" &>/dev/null; then
+  echo "Key pair ${KEY_NAME} already exists in AWS, skipping creation"
+else
+  rm -f "${KEY_NAME}.pem"
+  aws ec2 create-key-pair --key-name $KEY_NAME \
+    --query 'KeyMaterial' --output text > "${KEY_NAME}.pem"
+  chmod 400 "${KEY_NAME}.pem"
+  echo "Created key pair: ${KEY_NAME} (saved to ${KEY_NAME}.pem)"
+fi
+
+echo "==> Creating web tier"
+
+echo "===> Making custom MariaDB and Apache install script"
+
+tee httpd_mariadb.sh << 'EOF'
+#!/bin/bash
+dnf install -y httpd mariadb105
+systemctl enable --now httpd
+echo "<h1>Web tier: $(hostname)</h1>" > /var/www/html/index.html
+EOF
+
+chmod +x httpd_mariadb.sh
+
+echo "===> Creating web instance"
+
+WEB_ID=$(aws ec2 run-instances --image-id $AMI_ID --instance-type t2.micro \
+  --subnet-id $PUB_A --security-group-ids $WEB_SG --key-name $KEY_NAME \
+  --user-data file://httpd_mariadb.sh \
+  --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${PREFIX}-web}]" \
+  --query 'Instances[0].InstanceId' --output text)
+
+echo "===> Verifying public IP of web instance"
+
+WEB_IP=$(aws ec2 describe-instances --instance-ids $WEB_ID \
+  --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+
+echo "==> Creating database tier"
+
+echo "===> Creating MariaDB install script"
+
+tee mariadb.sh << 'EOF'
+#!/bin/bash
+dnf install -y mariadb105-server
+systemctl enable --now mariadb
+mysql -e "CREATE USER 'app'@'10.0.%' IDENTIFIED BY 'labpass123';
+GRANT ALL ON test.* TO 'app'@'10.0.%';"
+EOF
+
+chmod +x mariadb.sh
+
+echo "===> Creating DB instance"
+
+DB_ID=$(aws ec2 run-instances --image-id $AMI_ID --instance-type t2.micro \
+  --subnet-id $PRIV_A --security-group-ids $DB_SG --key-name $KEY_NAME \
+  --user-data file://mariadb.sh \
+  --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=${PREFIX}-db}]" \
+  --query 'Instances[0].InstanceId' --output text)
+
+echo "==> Waiting for both web and DB instances to be fully running"
+
+aws ec2 wait instance-running --instance-ids $WEB_ID $DB_ID
+
+{
+echo "VPC_ID=$VPC_ID"
+echo "IGW_ID=$IGW_ID"
+echo "NAT_ID=$NAT_ID"
+echo "EIP_ALLOC=$EIP_ALLOC"
+echo "WEB_ID=$WEB_ID"
+echo "DB_ID=$DB_ID"
+echo "PUB_A=$PUB_A"
+echo "PUB_B=$PUB_B"
+echo "PRIV_A=$PRIV_A"
+echo "PRIV_B=$PRIV_B"
+echo "PUB_RT=$PUB_RT"
+echo "PRIV_RT=$PRIV_RT"
+echo "WEB_SG=$WEB_SG"
+echo "DB_SG=$DB_SG"
+} > "${PREFIX}-ids.env"
+
+echo "==> Done. Web tier: http://${WEB_IP}"
+echo "==> Done. DB tier"
+```
 
 ### Task 3 — `destroy-vpc.sh`
 
 Final script:
 
+```bash
+#!/bin/bash
+# destroy-vpc.sh - tear down what deploy-vpc.sh built
+set -euo pipefail
 
+source "${1:-cli}-ids.env"
 
+aws ec2 terminate-instances --instance-ids $WEB_ID $DB_ID
+aws ec2 wait instance-terminated --instance-ids $WEB_ID $DB_ID
 
+aws ec2 delete-nat-gateway --nat-gateway-id $NAT_ID
+sleep 60
+aws ec2 release-address --allocation-id $EIP_ALLOC
+
+aws ec2 detach-internet-gateway --internet-gateway-id $IGW_ID --vpc-id $VPC_ID
+aws ec2 delete-internet-gateway --internet-gateway-id $IGW_ID
+
+# Delete security groups (DB_SG first — it references WEB_SG as a source)
+aws ec2 delete-security-group --group-id $DB_SG
+aws ec2 delete-security-group --group-id $WEB_SG
+
+# Disassociate and delete route tables
+for RT_ID in $PUB_RT $PRIV_RT; do
+  ASSOC_IDS=$(aws ec2 describe-route-tables --route-table-ids $RT_ID \
+    --query 'RouteTables[0].Associations[?Main!=`true`].RouteTableAssociationId' --output text)
+  for ASSOC_ID in $ASSOC_IDS; do
+    aws ec2 disassociate-route-table --association-id $ASSOC_ID
+  done
+  aws ec2 delete-route-table --route-table-id $RT_ID
+done
+
+# Delete subnets
+aws ec2 delete-subnet --subnet-id $PUB_A
+aws ec2 delete-subnet --subnet-id $PUB_B
+aws ec2 delete-subnet --subnet-id $PRIV_A
+aws ec2 delete-subnet --subnet-id $PRIV_B
+
+aws ec2 delete-vpc --vpc-id $VPC_ID
+echo "==> Torn down."
+```
 
 ### Reflection
 
