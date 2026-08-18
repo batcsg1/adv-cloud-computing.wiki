@@ -1,4 +1,4 @@
-## Part B
+## Part B – The Addressing Plan
 
 ### Task 1
 
@@ -16,7 +16,7 @@ The VPC has room for 2^16 (65,536) addresses.
 | private-a | 10.0.11.0/24 | us-east-1a | private |
 | private-b | 10.0.12.0/24 | us-east-1b | private |
 
-## Part C
+## Part C - Build Network Using AWS CLI
 
 ### Step 1: Create the VPC and capture its ID
 
@@ -386,39 +386,42 @@ mysql -e "CREATE USER 'app'@'10.0.%' IDENTIFIED BY 'labpass123';
 GRANT ALL ON test.* TO 'app'@'10.0.%';"
 ```
 
-## Part D
+## Part D – Deploy the Whole Topology with One Script
 
 ### Task 2 — `deploy-vpc.sh`
 
+Created the `deploy-vpc.sh` script and made it executable using
 ```bash
-#!/bin/bash
-# deploy-vpc.sh - build a two-tier VPC
-set -euo pipefail
-
-PREFIX="${1:-cli}"
-CIDR="${2:-10.1.0.0/16}"
-AZ_A="us-east-1a"; AZ_B="us-east-1b"
-KEY_NAME="<your-key>"
-
-echo "==> Creating VPC ${PREFIX} (${CIDR})"
-VPC_ID=$(aws ec2 create-vpc --cidr-block "$CIDR" \
-  --tag-specifications "ResourceType=vpc,Tags=[{Key=Name,Value=${PREFIX}-vpc}]" \
-  --query 'Vpc.VpcId' --output text)
-echo "  VPC_ID=$VPC_ID"
-
-# ... subnets, IGW, route tables, security groups, NAT, instances ...
-
-{
-  echo "VPC_ID=$VPC_ID"
-  echo "IGW_ID=$IGW_ID"
-  echo "NAT_ID=$NAT_ID"
-  echo "EIP_ALLOC=$EIP_ALLOC"
-  echo "WEB_ID=$WEB_ID"
-  echo "DB_ID=$DB_ID"
-} > "${PREFIX}-ids.env"
-
-echo "==> Done. Web tier: http://${WEB_IP}"
+chmod +x deploy-vpc.sh
 ```
+
+Ran the script with the default parameters:
+
+```bash
+./deploy-vpc.sh
+```
+
+<img width="598" height="356" alt="image" src="https://github.com/user-attachments/assets/10f0d159-50ba-4c36-9b95-a3c9cb7b3f63" />
+
+<img width="674" height="525" alt="image" src="https://github.com/user-attachments/assets/8faa35c8-563d-43e8-aab7-bfb34ca4cc54" />
+
+<img width="662" height="211" alt="image" src="https://github.com/user-attachments/assets/b42afe0f-23fb-42d2-b09c-ba33e52073c8" />
+
+Ran into problem with the WEB_IP variable at the end
+
+<img width="454" height="412" alt="image" src="https://github.com/user-attachments/assets/e96cf2d6-9458-4b31-b9db-46c422ac59ab" />
+
+Realized I hadn't set the Web machines public IP to the `WEB_IP` variable
+
+<img width="405" height="60" alt="image" src="https://github.com/user-attachments/assets/b2283582-c59e-418a-a35e-975f999550ce" />
+
+Assigned the public ip to the `WEB_IP` variable
+
+<img width="454" height="38" alt="image" src="https://github.com/user-attachments/assets/59ec263f-d27e-4ff9-8d93-9282b7603bc3" />
+
+
+
+
 
 ### Task 3 — `destroy-vpc.sh`
 
@@ -459,19 +462,7 @@ echo "==> Torn down."
 
    *Answer:*
 
-## Part E
+## Part E – Tear-Down
 
 ### Task 4
 
-```bash
-aws ec2 describe-instances \
-  --filters "Name=instance-state-name,Values=running,pending" \
-  --query 'Reservations[].Instances[].[InstanceId,Tags[?Key==`Name`].Value|[0]]' \
-  --output text
-
-aws ec2 describe-nat-gateways \
-  --filter "Name=state,Values=available,pending" \
-  --query 'NatGateways[].NatGatewayId' --output text
-
-aws ec2 describe-addresses --query 'Addresses[].PublicIp' --output text
-```
