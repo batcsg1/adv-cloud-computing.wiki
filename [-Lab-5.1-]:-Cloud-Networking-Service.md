@@ -445,32 +445,25 @@ Added if statement to check if the key exists or not
 
 <img width="577" height="169" alt="image" src="https://github.com/user-attachments/assets/f4ea1a99-8ccd-4695-8e6d-7de0b370659e" />
 
+Reached an error saying I have reached the limit of the VPCs I can create.
 
+<img width="744" height="51" alt="image" src="https://github.com/user-attachments/assets/36f704f9-fde6-4433-ba30-b62b35482c3e" />
+
+Had to move to task 3 to create the destroy vpc script to clear out the VPCs I had created previously.
+
+I realised the destroy scripts needs more variables in the `.env` file produced from the deploy script.
+
+<img width="178" height="180" alt="image" src="https://github.com/user-attachments/assets/bb2e8bf6-3574-407d-b07f-91127bae94e1" />
+
+Had to exit and re-enter the lab.
 
 ### Task 3 — `destroy-vpc.sh`
 
-```bash
-#!/bin/bash
-# destroy-vpc.sh - tear down what deploy-vpc.sh built
-set -euo pipefail
+Final script:
 
-source "${1:-cli}-ids.env"
 
-aws ec2 terminate-instances --instance-ids $WEB_ID $DB_ID
-aws ec2 wait instance-terminated --instance-ids $WEB_ID $DB_ID
 
-aws ec2 delete-nat-gateway --nat-gateway-id $NAT_ID
-sleep 60
-aws ec2 release-address --allocation-id $EIP_ALLOC
 
-aws ec2 detach-internet-gateway --internet-gateway-id $IGW_ID --vpc-id $VPC_ID
-aws ec2 delete-internet-gateway --internet-gateway-id $IGW_ID
-
-# ... delete subnets, route tables, security groups ...
-
-aws ec2 delete-vpc --vpc-id $VPC_ID
-echo "==> Torn down."
-```
 
 ### Reflection
 
