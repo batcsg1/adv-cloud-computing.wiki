@@ -121,13 +121,70 @@ Deployed my new Python code, went back to re-run the test which succeded.
 
 ### C1 – Create the function and its bucket
 
+#### Task 9: Author a function from scratch
+
+Created a new Lambda function called `sb-s3-add-remove.py`
+
+<img width="834" height="694" alt="image" src="https://github.com/user-attachments/assets/91de0bf2-13c1-472a-9162-ba490772d31b" />
+
+#### Task 10: Create a bucket for events
+
+Created a new bucket for events and made it a private bucket
+
+<img width="890" height="744" alt="image" src="https://github.com/user-attachments/assets/68fe67b3-e2d2-4913-b89a-d4b068cd12a8" />
+
 ### C2 – Write the function
+
+#### Task 11: Replace the starter code
+
+Pasted the example code from `s3-add-remove.py` and pasted it into the code editor and deployed it.
+
+<img width="916" height="773" alt="image" src="https://github.com/user-attachments/assets/2d5275b9-d709-4324-8304-da6fbe1ad676" />
 
 ### C3 – Wire the trigger
 
+#### Task 12: Add an S3 trigger
+
+Created an S3 Bucket trigger with my events bucket as the source, and selected the event types to be 
+'All object create events' and 'All object delete events.'
+
+<img width="934" height="565" alt="image" src="https://github.com/user-attachments/assets/de4f1b78-b0a7-48ad-9da2-7929f2747c78" />
+
 ### C4 – Test it for real
 
+#### Task 13: Trigger the function by using the bucket
+
+Uploaded two small files to my events bucket
+
+<img width="914" height="373" alt="image" src="https://github.com/user-attachments/assets/52d01748-cb35-4cf5-a7cd-ed53c9501162" />
+
+Deleted one of the `.png` files from the bucket
+
+<img width="929" height="249" alt="image" src="https://github.com/user-attachments/assets/171b6613-076b-4abc-a408-477ca0e56a5b" />
+
+Inspected the CloudWatch logs of the create and delete lambda function.
+
+<img width="730" height="634" alt="image" src="https://github.com/user-attachments/assets/d3f7a6b6-460c-4075-acb4-39f0078c7cca" />
+
+Reflection — record in your lab notes
+
+Q3. What does this code do? Answer in three parts: what the incoming event contains,
+how the function distinguishes an upload from a deletion, and what happens to the returned
+value — who, if anyone, receives it?
+
 ## Part D – A Real Pipeline: Copy Objects Between Buckets
+
+#### Task 14: Create the two buckets
+
+Created a Bash script that creates two source and dest buckets 
+
+<img width="571" height="512" alt="image" src="https://github.com/user-attachments/assets/e08a6e68-a189-4c31-9673-7cedc9a2506c" />
+
+Ran the script and the buckets were created
+
+<img width="304" height="190" alt="image" src="https://github.com/user-attachments/assets/4d12fe91-7a44-4a1d-8078-f7e23658d673" />
+
+
 
 ### Reflection — record in your lab notes
 
