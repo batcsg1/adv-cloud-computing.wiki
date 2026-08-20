@@ -212,6 +212,16 @@ Looked at the file inventory in the dest bucket and verified the bash script fro
 
 <img width="1039" height="359" alt="image" src="https://github.com/user-attachments/assets/5d2bb7d3-f144-411a-a9ff-933c3944bfaf" />
 
+Viewed the CloudWatch logs of the copy function verifiying the bash script was copied from the source to the dest bucket
+
+<img width="1072" height="241" alt="image" src="https://github.com/user-attachments/assets/a10580ee-fce7-43ec-b3a6-e091437819ad" />
+
+
+## Part F — Cleanup Checklist
+
+#### Task 17: Tear everything down
+
+<img width="1147" height="535" alt="image" src="https://github.com/user-attachments/assets/aaf5b0bc-c8e2-4645-a549-ea75cb33a475" />
 
 ### Reflection — record in your lab notes
 
