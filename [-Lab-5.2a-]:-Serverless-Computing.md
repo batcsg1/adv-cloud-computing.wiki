@@ -184,6 +184,11 @@ Ran the script and the buckets were created
 
 <img width="304" height="190" alt="image" src="https://github.com/user-attachments/assets/4d12fe91-7a44-4a1d-8078-f7e23658d673" />
 
+### Task 15: Create the copy function
+
+Created a new lambda function for coyping from the src to the dest bucket
+
+<img width="881" height="742" alt="image" src="https://github.com/user-attachments/assets/4c2bdb86-5c9c-4ae8-b007-8ffd3e054f54" />
 
 
 ### Reflection — record in your lab notes
