@@ -190,6 +190,14 @@ Created a new lambda function for coyping from the src to the dest bucket
 
 <img width="881" height="742" alt="image" src="https://github.com/user-attachments/assets/4c2bdb86-5c9c-4ae8-b007-8ffd3e054f54" />
 
+Pasted the sample Python code for copying from the src to dest bucket
+
+<img width="911" height="853" alt="image" src="https://github.com/user-attachments/assets/53ceab37-4765-407f-ace0-6c816170b6c1" />
+
+Added the dest bucket as the value for the `DEST_BUCKET` environment variable
+
+<img width="791" height="243" alt="image" src="https://github.com/user-attachments/assets/737d89cc-2736-4101-a19a-ae779dc9f85b" />
+
 
 ### Reflection — record in your lab notes
 
