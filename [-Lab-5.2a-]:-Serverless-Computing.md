@@ -184,7 +184,7 @@ Ran the script and the buckets were created
 
 <img width="304" height="190" alt="image" src="https://github.com/user-attachments/assets/4d12fe91-7a44-4a1d-8078-f7e23658d673" />
 
-### Task 15: Create the copy function
+#### Task 15: Create the copy function
 
 Created a new lambda function for coyping from the src to the dest bucket
 
@@ -197,6 +197,20 @@ Pasted the sample Python code for copying from the src to dest bucket
 Added the dest bucket as the value for the `DEST_BUCKET` environment variable
 
 <img width="791" height="243" alt="image" src="https://github.com/user-attachments/assets/737d89cc-2736-4101-a19a-ae779dc9f85b" />
+
+Added a trigger for the `sb-s3-copy` pointing to the `sb-lab52-source` bucket
+
+<img width="521" height="483" alt="image" src="https://github.com/user-attachments/assets/f0f285aa-65e5-4592-a3a9-d9aaedd62895" />
+
+#### Task 16: Test the pipeline end to end
+
+Uploaded a bash script to the source bucket
+
+<img width="1280" height="536" alt="image" src="https://github.com/user-attachments/assets/0c9a6c4c-4e27-4347-a660-b84a336e8b2d" />
+
+Looked at the file inventory in the dest bucket and verified the bash script from the source bucket was successfully copied.
+
+<img width="1039" height="359" alt="image" src="https://github.com/user-attachments/assets/5d2bb7d3-f144-411a-a9ff-933c3944bfaf" />
 
 
 ### Reflection — record in your lab notes
