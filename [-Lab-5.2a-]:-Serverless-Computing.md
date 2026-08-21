@@ -236,7 +236,5 @@ policy it actually requires: name the two S3 actions and the two resource ARNs.
 5. What happens if the destination bucket does not exist when the function runs? Trace
 the failure — where does the error surface, and would you notice without looking?
 
-## Part F — Cleanup Checklist
-
 
 
