@@ -3,6 +3,7 @@
 ### Task 3: Walk through the Launch Instance wizard
 
 Named the VM: `sb-vm`
+
 <img width="943" height="658" alt="image" src="https://github.com/user-attachments/assets/c71b5e4b-2bf1-4e74-a9d2-8cc880354b2b" />
 
 Selected a 10GB Ubuntu 20.04 image
