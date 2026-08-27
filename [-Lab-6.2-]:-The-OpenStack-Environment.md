@@ -199,15 +199,25 @@ Downloaded and SCPed the `clouds.yaml` onto the `batcsg1-server`
 
 #### Task 20: Write a first connection script
 
+Created the `connect.py` connection script in the `~/openstack` directory on the `batcsg1-server`
+
+<img width="453" height="189" alt="image" src="https://github.com/user-attachments/assets/ee99b796-f475-4fc7-aa92-b71fac932d15" />
+
+<img width="463" height="201" alt="image" src="https://github.com/user-attachments/assets/6039320d-308a-432a-a702-e712a1883547" />
+
+Ran the script
+
+<img width="393" height="176" alt="image" src="https://github.com/user-attachments/assets/c1b1f8f7-0220-456c-884a-c9a0aa5a6433" />
 
 
 #### Task 21: Search for one specific server by name
 
-
+<img width="446" height="276" alt="image" src="https://github.com/user-attachments/assets/c647819f-7def-4185-9626-f57961ddba3d" />
 
 ### 7.3 Look Up One Server in Detail
 
 #### Task 22: Find your server and read its addresses
+
 
 
 
