@@ -212,13 +212,15 @@ Ran the script
 
 #### Task 21: Search for one specific server by name
 
-<img width="446" height="276" alt="image" src="https://github.com/user-attachments/assets/c647819f-7def-4185-9626-f57961ddba3d" />
+<img width="454" height="270" alt="image" src="https://github.com/user-attachments/assets/a1f029a9-45c7-4cfe-a37a-38392236c725" />
+
+<img width="463" height="294" alt="image" src="https://github.com/user-attachments/assets/49c4335f-f266-4677-966a-9b2cc68f372e" />
 
 ### 7.3 Look Up One Server in Detail
 
 #### Task 22: Find your server and read its addresses
 
-
+<img width="464" height="85" alt="image" src="https://github.com/user-attachments/assets/7cd39e31-7600-4fcc-858f-e80732a8a47c" />
 
 
 ---
@@ -226,6 +228,10 @@ Ran the script
 ## Part 8 – Cleaning Up
 
 ### Task 23: Delete the CLI-created resources, in dependency order
+
+```bash
+openstack server delete batcsg1-server
+```
 
 
 
@@ -235,33 +241,29 @@ Ran the script
 
 ### Task 25: Secure or remove your credentials file
 
-
+<img width="693" height="78" alt="image" src="https://github.com/user-attachments/assets/c03b76b0-ae18-4de4-b966-1ec179c48ced" />
 
 ---
 
 ## Wrap-up and Reflection
 
-1. Compare the dashboard wizard in Part 2 with the CLI sequence in Part 6. What steps did the CLI force you to do explicitly that the dashboard had hidden behind a single click?
+**1. Dashboard vs CLI**
+Horizon hides multiple steps behind "Launch Instance": network selection, port creation, security group attachment, floating IP assignment. The CLI forced each as a separate command — create/select network, launch with `--nic`, create + associate floating IP, attach security group. Nothing implicit; everything named explicitly.
 
+**2. Floating IPs and NAT**
+A floating IP is a public IP 1:1 NAT-mapped to an instance's private fixed IP. The instance never sees it — only its private IP. The Neutron router does the same DNAT/SNAT translation as Lab 3.1's manual NAT/masquerade setup, just automated: inbound traffic to the floating IP is DNAT'd to the fixed IP; outbound is SNAT'd back out.
 
+**3. Why CLI had to run from inside a VM**
+The OpenStack API endpoints were only reachable on the internal/management network — not exposed to your laptop. Only VMs inside the environment could route to the API, so they acted as a jump point.
 
-2. Explain what a floating IP actually does, and how it relates to the NAT/masquerade work from Lab 3.1.
+**4. Python virtualenv (Part 5)**
+Isolates the OpenStack client/SDK and its dependencies from system Python packages. Installing system-wide risks version conflicts with OS tools that depend on Python, and locks you to whatever versions the OS Python allows.
 
+**5. RC file vs clouds.yaml**
+Same: both supply auth URL, project/domain, credentials, region to authenticate against Keystone and get a token. Different mechanism: the RC file is sourced into shell env vars, which the CLI reads at runtime; `clouds.yaml` is a structured file read directly by the SDK/CLI, supporting multiple named clouds via `--os-cloud`. Same underlying Keystone auth flow either way.
 
-
-3. Why did this lab require every CLI command to be run from inside a VM, rather than from your own laptop?
-
-
-
-4. What does the Python virtual environment in Part 5 actually isolate, and what would go wrong if you installed the OpenStack client tools system-wide instead?
-
-
-
-5. The CLI reads credentials from a sourced RC file; the SDK reads them from `clouds.yaml`. What is actually different about how each one supplies credentials to the underlying API calls, and what is exactly the same?
-
-
-
-6. Why does deleting the resources in Part 8 have to happen in a specific order?
+**6. Deletion order (Part 8)**
+Resources depend on each other — you can't delete a network/subnet with an attached router interface, a port in use by an instance, or a floating IP still associated. Deletion must reverse creation order: instance → floating IP → router interface → subnet/network → router. Wrong order throws "resource in use" errors.
 
 
 
