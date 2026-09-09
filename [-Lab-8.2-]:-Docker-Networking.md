@@ -3,10 +3,13 @@
 
 ### Task 1: Survey what already exists
 
+Inspected that the default Docker bridge network already exists.
 
+<img width="440" height="533" alt="image" src="https://github.com/user-attachments/assets/ed4aac57-d38b-4386-a0f5-9a7fa8acd0b8" />
+
+<img width="495" height="163" alt="image" src="https://github.com/user-attachments/assets/72e92a4d-f318-4575-90e6-537fe163659f" />
 
 ### Task 2: Launch two containers on the default bridge
-
 
 
 ---
@@ -15,42 +18,37 @@
 
 ### Task 3: Create a user-defined bridge network
 
-
+<img width="422" height="33" alt="image" src="https://github.com/user-attachments/assets/99bc5f3c-7ffb-424c-9e18-561b04be6d95" />
 
 ### Task 4: Launch two more containers on it
 
-| Container | Network | IP address |
-| --- | --- | --- |
-| lab8a | bridge | |
-| lab8b | bridge | |
-| lab8c | lab-net | |
-| lab8d | lab-net | |
+<img width="593" height="613" alt="image" src="https://github.com/user-attachments/assets/a35dd80c-7133-451b-9698-736763734a7f" />
+
 
 ### Task 5: Test the matrix predicted above
 
-| From | To | Method | Predicted | Result |
-| --- | --- | --- | --- | --- |
-| lab8a | lab8b | IP | | |
-| lab8a | lab8c | IP | | |
-| lab8a | lab8d | name | | |
-| lab8c | lab8d | IP | | |
-| lab8c | lab8d | name | | |
-| lab8c | lab8a | IP | | |
-| lab8c | lab8a | name | | |
+<img width="495" height="89" alt="image" src="https://github.com/user-attachments/assets/d21675d2-3d9a-4a4c-85c0-0ccd9fd7d398" />
 
-**Checkpoint:** pings within the same network succeed; all cross-network pings fail.
+Pinging `lab8b` from `lab8a` (same network)
+
+<img width="455" height="203" alt="image" src="https://github.com/user-attachments/assets/eeb6cb43-9457-4e48-84f5-73bcaa4a5877" />
+
+Pinging `lab8c` from `lab8a` (different network)
+
+<img width="335" height="53" alt="image" src="https://github.com/user-attachments/assets/109e491d-abe9-4436-8475-a70cac514922" />
+
 
 ### Reflection — Part 2
 
 **What did you observe pinging across the two networks?**
 
-
+I observed I couldn't ping from `lab8a` to `lab8c` because they were on completely different networks.
 
 **Why did the default bridge network behave differently from lab-net, even for containers on the same network as each other?**
 
 
 
-**What specifically would you have had to do differently at `docker network create` time for the two networks to reach each other?**
+**What specifically would you have had to do differently at `docker network create` time for the two networks to reach each other?** I would have to attach `lab8` to the `lab-net` network using the `docker network connect lab-net lab8a` command.
 
 
 
@@ -60,17 +58,16 @@
 
 ### Task 6: Set up the build context
 
+<img width="204" height="44" alt="image" src="https://github.com/user-attachments/assets/f4f729cd-afc4-4579-b7d4-b8c7af4f418a" />
 
 
 ### Task 7: Write the Dockerfile
 
-
+<img width="481" height="158" alt="image" src="https://github.com/user-attachments/assets/da46af2a-ad0b-44f7-9738-19f04883ec38" />
 
 ### Task 8: Build, run, and verify
 
-**Checkpoint:** Flask page loads in a browser; `docker logs flaskapp` shows no startup errors.
-
-
+<img width="650" height="448" alt="image" src="https://github.com/user-attachments/assets/4919df0f-298b-4941-bf50-9eb6f668a3c1" />
 
 ---
 
@@ -78,21 +75,18 @@
 
 ### Task 9: Lay out the project
 
+<img width="495" height="41" alt="image" src="https://github.com/user-attachments/assets/36c370a2-91a3-47fe-b736-378358b3b10b" />
 
 
 ### Task 10: Write the proxy configuration
 
-
+<img width="315" height="154" alt="image" src="https://github.com/user-attachments/assets/2c150ebe-5f54-4d6a-b72d-e4d71b95919d" />
 
 ### Task 11: Write docker-compose.yml
 
-
+<img width="394" height="263" alt="image" src="https://github.com/user-attachments/assets/b112c5ae-e298-49db-b8bc-d2caf6fabd74" />
 
 ### Task 12: Bring it up and verify
-
-**Checkpoint:** app loads via nginx on port 8080; `docker network inspect app` lists both containers.
-
-
 
 ### Diagram
 
