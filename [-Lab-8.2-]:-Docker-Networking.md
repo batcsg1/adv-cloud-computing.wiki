@@ -92,7 +92,7 @@ I observed I couldn't ping from `lab8a` to `lab8c` because they were on complete
 
 <!-- browser --8080--> proxy --5000--> flaskapp (app network, unpublished) -->
 
-
+<img width="926" height="684" alt="image" src="https://github.com/user-attachments/assets/4b367d36-10eb-438c-ad7f-9a55d370f5ab" />
 
 ---
 
@@ -100,7 +100,9 @@ I observed I couldn't ping from `lab8a` to `lab8c` because they were on complete
 
 ### Task 13: Remove every container, network, and image from this lab
 
+<img width="598" height="616" alt="image" src="https://github.com/user-attachments/assets/59e11101-6c25-43d0-a23f-e95de43c0d37" />
 
+<img width="505" height="139" alt="image" src="https://github.com/user-attachments/assets/7d1ee572-d5a1-45d9-b2f4-a3cbe3f31b5d" />
 
 ---
 
@@ -108,10 +110,10 @@ I observed I couldn't ping from `lab8a` to `lab8c` because they were on complete
 
 **1. Why could lab8a never reach lab8c, regardless of whether you used an IP address or a container name?**
 
-
+Because both containers weren't on the same network, so as I result they couldn't communicate with one another.
 
 **2. What specifically does a user-defined bridge network provide that the default bridge network does not?**
 
-
+A user-defined bridge network provides automatic DNS resolution and superior container isolation that the default bridge network lacks.
 
 **3. In Part 4, flaskapp's port 5000 was never published with `-p`, only exposed — yet proxy could still reach it. Explain why that works, and what would change if flaskapp and proxy were not on the same Compose network.**
