@@ -117,3 +117,25 @@ Because both containers weren't on the same network, so as I result they couldn'
 A user-defined bridge network provides automatic DNS resolution and superior container isolation that the default bridge network lacks.
 
 **3. In Part 4, flaskapp's port 5000 was never published with `-p`, only exposed — yet proxy could still reach it. Explain why that works, and what would change if flaskapp and proxy were not on the same Compose network.**
+
+Publishing a port (-p) creates a NAT rule mapping a host port to a container
+port, opening the container to anything that can reach the host. Exposing a
+port does neither — it is only metadata declaring which port the service
+listens on, and adds no networking rule.
+
+proxy could still reach flaskapp because container-to-container traffic on a
+shared bridge network does not go through the host's port mappings at all.
+Both containers sit on the user-defined "app" network with their own IPs, and
+Docker does not filter between containers on the same bridge, so every port is
+already reachable within it. Compose's embedded DNS resolved the name
+"flaskapp" to its container IP, and nginx connected to 5000 directly over the
+bridge. Removing the expose: line entirely would not change this.
+
+If flaskapp and proxy were not on the same Compose network it would fail at
+both steps. DNS is scoped per network, so "flaskapp" would not resolve, and
+even a hardcoded IP would be dropped by Docker's inter-bridge isolation rules —
+the same reason lab8a could not reach lab8c in Part 2. Working around it would
+require attaching a container to both networks, or publishing port 5000 to the
+host so nginx could reach it that way — which would defeat the purpose, since
+5000 would then be reachable externally and the proxy could be bypassed.
+
