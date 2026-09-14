@@ -269,11 +269,27 @@ Verified I could access the web application from the manager and 2 worker nodes 
 
 <img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/8cdf39cb-1d2f-44e2-8f83-76b97a61dce2" />
 
+Verified I could access the application via one of the AWS public DNS names.
+
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/3be9d3a4-2125-423a-83b0-26b3af390af4" />
+
 ---
 
 ## Part 9 — Clean Up
 
 ### Task 25: Tear down the stack and leave the swarm
+
+Killed the swarm on the manager
+
+<img width="293" height="81" alt="image" src="https://github.com/user-attachments/assets/b989acc1-6d78-4808-83f1-e77437a82726" />
+
+Left the swarm on the workers
+
+<img width="807" height="361" alt="image" src="https://github.com/user-attachments/assets/b30f0347-fa0c-4d89-bd6b-633def4abb78" />
+
+Manager left the swarm
+
+<img width="334" height="32" alt="image" src="https://github.com/user-attachments/assets/0a0b0a95-3dae-4f42-ab84-a5cd419c5ce9" />
 
 
 ### Task 26: Destroy every AWS resource
@@ -285,25 +301,72 @@ Verified I could access the web application from the manager and 2 worker nodes 
 
 **1. What specifically would have broken if you had used each instance's public IP, rather than its private IP, for `--advertise-addr`?**
 
-
+The command would have failed immediately. An EC2 public IP is a NAT mapping at the VPC
+edge, not an address configured on the instance's interface, so the Docker daemon cannot
+bind to it. Even if it could, the advertise address is what the manager gives workers as
+the cluster endpoint, so join, gossip and overlay traffic would route out to the internet
+and back — arriving from a public source address that the `self = true` security group
+rules do not match, so it would be dropped. Public IPs also change on stop/start, leaving
+a stale address baked into the cluster.
 
 **2. Contrast how this lab obtained network connectivity between nodes (AWS's default VPC) with how the OpenStack version did (an explicitly created network, subnet, and router). What did the default VPC do for you that you would otherwise have had to configure yourself?**
 
-
+OpenStack required building it by hand: a network, a subnet, a router, an external gateway
+attachment, and floating IPs for outside access. AWS's default VPC ships all of that
+pre-wired — a subnet per AZ, an internet gateway, a default route to it, DNS, and
+auto-assigned public IPs. Putting all three instances in the same default subnet was the
+entire networking requirement. The only network resource I still had to define was the
+security group, because that is a workload-specific policy rather than generic plumbing.
+The trade-off is that the default VPC is shared and permissive; a real deployment would
+build a dedicated one to control what AWS decided here.
 
 **3. Why does Docker mount secrets as files under `/run/secrets/` rather than as environment variables, given that an image can already declare environment variables at build time?**
 
-
+Environment variables leak: they show up in `docker inspect`, in `/proc/<pid>/environ`,
+in every child process, and in crash dumps and logs. A build-time `ENV` is worse — it is
+baked into an image layer, visible via `docker history` to anyone who pulls the image, and
+can only be rotated by rebuilding. The file mechanism keeps the secret encrypted in the
+manager's Raft store, sends it only to nodes running a service explicitly granted access,
+and mounts it on in-memory tmpfs that never touches the host disk or the image. Access is
+scoped per service, and rotation needs only a redeploy. The cost is that the application
+must read a file path instead of an environment variable.
 
 **4. Contrast a placement constraint with a placement preference, using Part 7's task and its stretch goal as your two concrete examples.**
 
+A constraint is a hard filter applied before scheduling — non-matching nodes are removed
+from the candidate set, and if none qualify the tasks stay `Pending`. In Part 7 I labelled
+the idle worker `mylabel=true` and constrained web with `node.labels.mylabel == true`;
+both replicas moved onto that one node and nothing ran elsewhere. That guarantees location
+but destroys the redundancy two replicas were meant to provide, since no other node can
+take over.
 
+A preference is a soft weighting applied after filtering. A `spread` preference over a
+label asks Swarm to balance tasks across the label's distinct values but never makes a
+node ineligible — if the distribution is unachievable, the task is scheduled anyway.
+In short: a constraint decides where a task is *allowed* to run, a preference only decides
+how tasks are *balanced* among the places already allowed.
 
 **5. What did the demo application's own on-page password message reveal about the limits of Docker's secret management, even when used correctly?**
 
-
+The page printed the password in plain text to any visitor, despite Docker having done
+everything correctly — encrypted at rest, scoped to the granted service, delivered as a
+tmpfs file, never in the image or an environment variable. Docker's guarantee ends the
+moment the application reads the file; from there the secret is ordinary data in process
+memory and the platform has no say in what happens to it. Secret management is controlled
+delivery, not containment: the weakest link is the code consuming the secret, not the
+mechanism supplying it.
 
 **6. Expired AWS credentials mid-session break every subsequent `terraform` and `aws` command with an authentication error, not a networking error. Why is it useful to know that distinction when something suddenly stops working mid-lab?**
+
+Learner Lab credentials are short-lived, so when they lapse every AWS call fails at once —
+a pattern that looks like an infrastructure fault and invites the wrong diagnosis. Reading
+the error type settles it: `ExpiredToken` or `UnauthorizedOperation` means refresh the
+session, a thirty-second fix; timeouts or DNS failures mean a real network problem.
+Confusing the two wastes time on VPC configuration that was never broken, and risks a
+destructive `destroy`/`apply` cycle to solve a credentials issue. It also tells you what
+is still fine — expired credentials break only the AWS control plane, while the running
+instances, SSH sessions and Swarm cluster are untouched. The one-command check is
+`aws sts get-caller-identity`.
 
 
 
