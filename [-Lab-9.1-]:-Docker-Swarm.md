@@ -263,15 +263,15 @@ Added a placement constraint inside of the `docker-compose.yml` file
 
 Verified I could access the web application from the manager and 2 worker nodes via their Public IPs
 
-<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/002b92a6-9789-4846-a68a-f99b0cf79005" />
+<img  height="400" alt="image" src="https://github.com/user-attachments/assets/002b92a6-9789-4846-a68a-f99b0cf79005" />
 
-<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/8dbbc6e4-6766-4ecb-b83c-0fe61f11df4c" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/8dbbc6e4-6766-4ecb-b83c-0fe61f11df4c" />
 
-<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/8cdf39cb-1d2f-44e2-8f83-76b97a61dce2" />
+<img  height="400" alt="image" src="https://github.com/user-attachments/assets/8cdf39cb-1d2f-44e2-8f83-76b97a61dce2" />
 
 Verified I could access the application via one of the AWS public DNS names.
 
-<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/3be9d3a4-2125-423a-83b0-26b3af390af4" />
+<img height="400" alt="image" src="https://github.com/user-attachments/assets/3be9d3a4-2125-423a-83b0-26b3af390af4" />
 
 ---
 
