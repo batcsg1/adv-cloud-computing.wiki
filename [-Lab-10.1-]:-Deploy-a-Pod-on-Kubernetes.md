@@ -157,6 +157,10 @@ Couldn't access from outside using the public IP or the public DNS because I did
 
 <img width="383" height="471" alt="image" src="https://github.com/user-attachments/assets/2fe9a82a-6c38-4b5a-84a7-0e8e20c9399e" />
 
+Verified the node and associated key pair were destroyed successfully
+
+<img width="472" height="215" alt="image" src="https://github.com/user-attachments/assets/7a854f93-3d8e-4418-841d-c93fdf2da14a" />
+
 
 ---
 
