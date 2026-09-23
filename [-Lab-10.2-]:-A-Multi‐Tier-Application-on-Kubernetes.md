@@ -1,6 +1,3 @@
-# Lab 10.2: A Multi-Tier Application on Kubernetes
-
----
 
 ## Part 1 – Provision Your AWS Node
 
