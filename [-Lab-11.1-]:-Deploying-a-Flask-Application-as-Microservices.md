@@ -1,5 +1,3 @@
-# ID72001 Lab 11: Deploying a Flask Application as Microservices
-
 ## Part 1 – Provision Your AWS Node
 
 ### Task 1: Confirm your Learner Lab credentials are active
