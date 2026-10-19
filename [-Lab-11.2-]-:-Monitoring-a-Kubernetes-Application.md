@@ -189,44 +189,78 @@ Graph:
 ### Task 23: Compute an error ratio
 
 ```promql
-
+sum(rate(flask_http_request_total{status=~"5.."}[5m]))
+/
+sum(rate(flask_http_request_total[5m]))
 ```
 
-Notes:
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/01f9ce59-2c77-43c0-8863-561fddd1e593" />
+
+Generated requests towards the Demo application
+
+<img width="596" height="194" alt="image" src="https://github.com/user-attachments/assets/54681b59-1102-4ffd-8fb6-0ca1307928aa" />
 
 ### Task 24: Compute latency percentiles
 
 ```promql
-
+histogram_quantile(
+0.95,
+sum by (le) (rate(flask_http_request_duration_seconds_bucket[5m]))
+)
 ```
 
-Notes:
+<img width="360" height="800" alt="image" src="https://github.com/user-attachments/assets/c0318ed0-a697-498f-af3a-727eee371495" />
+
 
 ### Task 25: Query your own business metrics
 
 ```promql
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/4dbea679-e6ad-427e-8fe3-25a00b09dec8" />
 
 ```
 
-Notes:
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/4f3180b2-6c55-4010-b8a4-34aa322f4a6a" />
+
 
 ### Task 26: CPU and memory per container
 
+#### CPU:
 ```promql
-
+sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="demo",
+container!=""}[5m]))
 ```
+
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/8240ca7c-34a3-4442-b5c3-d13d3a4a7439" />
+
+#### Memory:
+```promql
+sum by (pod) (container_memory_working_set_bytes{namespace="demo",
+container!=""})
+```
+
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/45a5425e-ecd0-4e64-81de-1c6ff360acf0" />
 
 Notes:
 
 ### Task 27: Cluster object state from kube-state-metrics
 
 ```promql
-
+kube_deployment_status_replicas_ready{namespace="demo"}
 ```
 
-Notes:
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/d12c25c0-24c1-4c98-b4f5-3dc0d9475878" />
 
-> **Checkpoint:** PromQL for request rate, error ratio, latency percentile, memory working set.
+```promql
+kube_deployment_spec_replicas{namespace="demo"}
+```
+
+<img width="360" height="800" alt="image" src="https://github.com/user-attachments/assets/b5a3bfcc-07ee-4f88-b5aa-9be10e3d4190" />
+
+```promql
+increase(kube_pod_container_status_restarts_total{namespace="demo"}[1h])
+```
+
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/13a4a991-992c-40a2-bab0-f4e4b13b3969" />
 
 ---
 
@@ -234,37 +268,36 @@ Notes:
 
 ### Task 28: Confirm the data source
 
-Notes:
+Confirmed Prometheus is setup as a data source
 
 ### Task 29: Explore the dashboards you already have
 
-Notes:
+<img width="1220" height="2712" alt="image" src="https://github.com/user-attachments/assets/35d32351-24b6-4ca7-972a-1d3adba889cc" />
 
 ### Task 30: Build a panel by hand
 
-Notes:
+Created a tunnel to the Grafana instance
+
+```bash
+ssh -v -i -t .\batcsg1-new-keypair.pem -L 30030:localhost:30030 -t ubuntu@54.159.53.187 "ssh -i ~/terraform-k8s-app/k8s-app-key -N -L 30030:localhost:30030 ubuntu@3.81.202.41"
+```
+<img width="1010" height="622" alt="image" src="https://github.com/user-attachments/assets/6255eec4-a9b6-4945-a53a-4fa4fad04113" />
 
 ### Task 31: Add a latency panel with three series
 
-Notes:
+<img width="372" height="205" alt="image" src="https://github.com/user-attachments/assets/27854818-b073-4c58-898e-834da6134e51" />
+
 
 ### Task 32: Import the complete dashboard
 
-```bash
+<img width="1012" height="634" alt="image" src="https://github.com/user-attachments/assets/f34aaf92-22a2-430b-aafc-fe2dea275a8d" />
 
-```
-
-Notes:
 
 ### Task 33: Watch a failure appear on the dashboard
 
-```bash
+<img width="723" height="40" alt="image" src="https://github.com/user-attachments/assets/04780566-c456-4115-b69b-3ecbb32f6038" />
 
-```
-
-Notes:
-
-> **Checkpoint:** Imported dashboard shows live data; dependency failure observed.
+<img width="542" height="283" alt="image" src="https://github.com/user-attachments/assets/25414baf-42a6-47c5-a0d4-6861a3d26f72" />
 
 ---
 
@@ -272,70 +305,43 @@ Notes:
 
 ### Task 34: Read the alert rules
 
-Notes:
+<img width="766" height="378" alt="image" src="https://github.com/user-attachments/assets/9ea0291b-7588-4a12-b9a0-d9423cb5d926" />
 
 ### Task 35: Apply the rules
 
-```bash
-
-```
-
-Notes:
+<img width="800" height="135" alt="image" src="https://github.com/user-attachments/assets/17a545c0-9436-4b39-b63f-9ae6a680a9fa" />
 
 ### Task 36: Make one fire
 
-```bash
+<img width="1033" height="159" alt="image" src="https://github.com/user-attachments/assets/e77caa37-8390-4a03-9a9f-bd5e76729673" />
 
-```
-
-Notes:
 
 ### Task 37: Make a different kind of alert fire
 
-```bash
+Before:
 
-```
+<img width="1021" height="253" alt="image" src="https://github.com/user-attachments/assets/f49febe9-4ff4-4a47-a842-ca8a2fd0cd48" />
 
-Notes:
+Rescaled the Redis instance to 1 replica
+
+<img width="914" height="41" alt="image" src="https://github.com/user-attachments/assets/cf2515e8-ebd0-426f-8516-a1751c39b1b1" />
+
+After:
+
+<img width="552" height="480" alt="image" src="https://github.com/user-attachments/assets/666d3575-651e-4bbd-b874-ff1b34a69d85" />
+
 
 ### Task 38: Run the self-check
 
-```bash
+Got 17 passes and 8 failures
 
-```
+<img width="675" height="635" alt="image" src="https://github.com/user-attachments/assets/5ba84a6f-57fc-46ef-bcc0-2e39cea3f82e" />
 
-Output:
+Found the issue was in the script where `wget` was being used in the Prometheus pod, but had to use `curl` since `wget` wasn't installed.
 
-```text
+<img width="1014" height="451" alt="image" src="https://github.com/user-attachments/assets/fe7bfa04-f229-40b6-8bb8-ee2c972eb02c" />
 
-```
+Verified the script returned 25 passes
 
-> **Checkpoint:** Alert Firing in Prometheus and Alertmanager; `verify.sh` reports no failures.
+<img width="635" height="635" alt="image" src="https://github.com/user-attachments/assets/48616f8e-96df-4e8b-9d85-89889cb434a0" />
 
----
-
-## Wrap-up
-
-### Cleanup
-
-```bash
-
-```
-
-- [ ] Kubernetes resources removed (`demo`, `monitoring` namespaces, Helm release)
-- [ ] AWS resources destroyed (Terraform / instance, security group, key pair)
-- [ ] Learner Lab session ended
-
-### Summary
-
----
-
-## Reflection
-
-### What worked
-
-### What didn't / issues encountered
-
-### Key concepts learned
-
-### How this applies beyond the lab
